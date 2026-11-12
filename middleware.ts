@@ -8,6 +8,7 @@ import { getAuthCallbackAllowlist } from "@/lib/env";
  * - Sets secure baseline headers (CSP, HSTS, X-Frame-Options, etc.)
  * - Enforces HTTPS in production
  * - Validates auth callback URLs against an allowlist
+ * - Protects admin routes (redirects unauthenticated to login)
  * - Never puts secrets in headers or response body
  */
 
@@ -33,6 +34,9 @@ const CSP =
 
 const allowlist = getAuthCallbackAllowlist();
 
+// Admin-protected path prefixes
+const ADMIN_PATHS = ["/admin"];
+
 export function middleware(request: NextRequest) {
   const response = NextResponse.next();
 
@@ -50,8 +54,9 @@ export function middleware(request: NextRequest) {
     );
   }
 
-  // Auth callback allowlist validation
   const { pathname } = request.nextUrl;
+
+  // --- Auth callback allowlist validation ---
   if (pathname.startsWith("/auth/callback")) {
     const callbackUrl = request.nextUrl.searchParams.get("callback_url") || "";
     const nextUrl = request.nextUrl.searchParams.get("next") || "";
@@ -61,8 +66,23 @@ export function middleware(request: NextRequest) {
       allowlist.some((u: string) => callbackUrl.startsWith(u) || nextUrl.startsWith(u));
 
     if (!isAllowed) {
-      return NextResponse.redirect(new URL("/auth/error?reason=invalid_callback", request.url));
+      return NextResponse.redirect(
+        new URL("/auth/error?reason=invalid_callback", request.url)
+      );
     }
+  }
+
+  // --- Admin route protection ---
+  if (ADMIN_PATHS.some((p) => pathname.startsWith(p))) {
+    // Check for Supabase auth session cookie
+    const supabaseAuthCookie = request.cookies.get("sb-access-token")?.value;
+    if (!supabaseAuthCookie) {
+      return NextResponse.redirect(
+        new URL("/auth/login?next=" + pathname, request.url)
+      );
+    }
+    // Full admin authorization (admin_memberships check) happens
+    // server-side in route handlers, not in middleware.
   }
 
   return response;
@@ -70,9 +90,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except static files and _next internals
-     */
     "/((?!_next/static|_next/image|favicon.ico|.*\\..*$).*)",
   ],
 };
