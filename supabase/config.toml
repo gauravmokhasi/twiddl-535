@@ -1,0 +1,9 @@
+[project]
+name = "twiddl535"
+version = "0.1.0"
+
+[dev]
+port = 54321
+
+[migrations]
+dir = "supabase/migrations"
