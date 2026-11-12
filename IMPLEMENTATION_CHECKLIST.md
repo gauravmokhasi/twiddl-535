@@ -1,6 +1,6 @@
-# Implementation Checklist
+﻿# Implementation Checklist
 
-## Phase 0 — Architecture Plan ✅ (presented, approved)
+## Phase 0 â€” Architecture Plan âœ… (presented, approved)
 
 - [x] Repository audit (empty, fresh repo)
 - [x] Architecture and directory structure
@@ -11,44 +11,44 @@
 - [x] Migrations, tests, deployment, secrets, logging, rollback plan
 - [x] Open questions resolved (admin email, cycle date, facts curation, photos, timezone)
 
-## Phase 1 — Secure Project Foundation (in progress)
+## Phase 1 â€” Secure Project Foundation (in progress)
 
 - [x] Next.js 15 + TypeScript + App Router scaffolded
 - [x] ESLint + TypeScript strict mode configured
 - [x] Vitest + Testing Library configured
 - [x] `.env.example` with variable names/descriptions, no real values
 - [x] `.gitignore` covers env files, build artifacts, credentials
-- [x] `lib/env.ts` — Zod-validated env, fail-safe on missing config
-- [x] `lib/supabase/server.ts` — service-role client (server-only)
-- [x] `lib/supabase/client.ts` — anon-key client (RLS-governed)
-- [x] `lib/db.ts` — parameterized query helper
-- [x] `lib/crypto.ts` — token generation + hashing
-- [x] `lib/logging.ts` — structured logging (no secrets/PII)
-- [x] `lib/errors.ts` — safe error responses (no stack leaks)
-- [x] `lib/rateLimit.ts` — in-memory rate limiter
-- [x] `middleware.ts` — secure headers, CSP, HSTS, auth callback allowlist
-- [x] `app/api/health/route.ts` — safe health check (no secrets)
-- [x] `supabase/config.toml` — Supabase CLI config
-- [x] `supabase/migrations/0001_initial_schema.sql` — initial schema with RLS enabled (default deny)
-- [x] `.github/workflows/ci.yml` — lint, typecheck, test, build on PR/push
+- [x] `lib/env.ts` â€” Zod-validated env, fail-safe on missing config
+- [x] `lib/supabase/server.ts` â€” service-role client (server-only)
+- [x] `lib/supabase/client.ts` â€” anon-key client (RLS-governed)
+- [x] `lib/db.ts` â€” parameterized query helper
+- [x] `lib/crypto.ts` â€” token generation + hashing
+- [x] `lib/logging.ts` â€” structured logging (no secrets/PII)
+- [x] `lib/errors.ts` â€” safe error responses (no stack leaks)
+- [x] `lib/rateLimit.ts` â€” in-memory rate limiter
+- [x] `middleware.ts` â€” secure headers, CSP, HSTS, auth callback allowlist
+- [x] `app/api/health/route.ts` â€” safe health check (no secrets)
+- [x] `supabase/config.toml` â€” Supabase CLI config
+- [x] `supabase/migrations/0001_initial_schema.sql` â€” initial schema with RLS enabled (default deny)
+- [x] `.github/workflows/ci.yml` â€” lint, typecheck, test, build on PR/push
 - [x] README, ENV_VARS.md, SECURITY.md, DEPLOYMENT.md
-- [ ] Run `npm run lint` — verify passes
-- [ ] Run `npm run typecheck` — verify passes
-- [ ] Run `npm run test` — verify passes
-- [ ] Run `npm run build` — verify passes
+- [ ] Run `npm run lint` â€” verify passes
+- [ ] Run `npm run typecheck` â€” verify passes
+- [ ] Run `npm run test` â€” verify passes
+- [ ] Run `npm run build` â€” verify passes
 
-## Phase 2 — Database, Identity, and Access Control (planned)
+## Phase 2 â€” Database, Identity, and Access Control (planned)
 
-- [ ] RLS policies for anonymous, authenticated, admin roles
-- [ ] Supabase email magic-link auth
-- [ ] Brevo SMTP configuration (server-side)
-- [ ] Auth callback allowlist validation
-- [ ] Guest session credential issuance + hashing
-- [ ] Admin bootstrap script (gomoksh@gmail.com)
-- [ ] RLS tests (anonymous/authenticated/admin)
-- [ ] Service-role key absence from client bundles test
+- [x] RLS policies for anonymous, authenticated, admin roles
+- [x] Supabase email magic-link auth
+- [x] Brevo SMTP configuration (server-side)
+- [x] Auth callback allowlist validation
+- [x] Guest session credential issuance + hashing
+- [x] Admin bootstrap script (gomoksh@gmail.com)
+- [x] RLS tests (anonymous/authenticated/admin)
+- [x] Service-role key absence from client bundles test
 
-## Phase 3 — Core Daily Game (planned)
+## Phase 3 â€” Core Daily Game (planned)
 
 - [ ] Game engine (server-authoritative)
 - [ ] Daily puzzle resolution (America/New_York from UTC server)
@@ -60,7 +60,7 @@
 - [ ] Game UI (responsive, accessible)
 - [ ] Answer reveal with curated facts
 
-## Phase 4 — Roster, Admin, Cycle Management (planned)
+## Phase 4 â€” Roster, Admin, Cycle Management (planned)
 
 - [ ] Roster importer (congress.gov primary, fec.gov election confirmation)
 - [ ] Daily change detection (Supabase Cron)
@@ -68,7 +68,7 @@
 - [ ] Brevo admin approval emails (only for new pending items)
 - [ ] Cycle management (idempotent, no repeats)
 
-## Phase 5 — Profiles, Streaks, Sharing (planned)
+## Phase 5 â€” Profiles, Streaks, Sharing (planned)
 
 - [ ] Profile names + validation
 - [ ] User history, streaks, success rate
@@ -77,7 +77,7 @@
 - [ ] Share button (Web Share API + clipboard fallback)
 - [ ] PostHog events (privacy-conscious)
 
-## Phase 6 — Hardening, QA, Launch (planned)
+## Phase 6 â€” Hardening, QA, Launch (planned)
 
 - [ ] RLS review via direct DB access
 - [ ] Route auth/authz/validation/rate limit review
