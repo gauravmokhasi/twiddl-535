@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       .from("daily_puzzles")
       .select("id")
       .eq("puzzle_date", today)
-      .eq("published_at", true)
+      .not("published_at", "is", null)
       .single();
 
     if (!puzzle) {

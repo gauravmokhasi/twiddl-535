@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
       .from("daily_puzzles")
       .select("id, puzzle_date, published_at")
       .eq("puzzle_date", today)
-      .eq("published_at", true)
+      .not("published_at", "is", null)
       .single();
 
     if (error || !puzzle) {

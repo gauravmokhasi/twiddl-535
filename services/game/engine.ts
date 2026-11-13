@@ -69,7 +69,7 @@ export async function submitGuess({
       `puzzle_date, politician_id, puzzle_snapshots(*), politicians(id, name, state, party, chamber, gender, born_on, congressional_terms(*), eligible_roster(status, cycle_id))`
     )
     .eq("puzzle_date", today)
-    .eq("published_at", true)
+    .not("published_at", "is", null)
     .single();
 
   if (puzzleError || !puzzle) {
