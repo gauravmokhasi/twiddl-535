@@ -50,15 +50,15 @@
 
 ## Phase 3 â€” Core Daily Game (planned)
 
-- [ ] Game engine (server-authoritative)
-- [ ] Daily puzzle resolution (America/New_York from UTC server)
-- [ ] Guess validation, limits, photo clue sequence
-- [ ] Feedback calculations (state, party, chamber, age, gender, tenure)
-- [ ] State-border adjacency map
-- [ ] Configurable thresholds
-- [ ] Autocomplete (debounced, max 8, names only)
-- [ ] Game UI (responsive, accessible)
-- [ ] Answer reveal with curated facts
+- [x] Game engine (server-authoritative)
+- [x] Daily puzzle resolution (America/New_York from UTC server)
+- [x] Guess validation, limits, photo clue sequence
+- [x] Feedback calculations (state, party, chamber, age, gender, tenure)
+- [x] State-border adjacency map
+- [x] Configurable thresholds
+- [x] Autocomplete (debounced, max 8, names only)
+- [x] Game UI (responsive, accessible)
+- [x] Answer reveal with curated facts
 
 ## Phase 4 â€” Roster, Admin, Cycle Management (planned)
 
@@ -86,3 +86,4 @@
 - [ ] Dependency vulnerability audit
 - [ ] Staging environment test
 - [ ] Launch checklist
+

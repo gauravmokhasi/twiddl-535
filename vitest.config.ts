@@ -1,5 +1,9 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "url";
+import path from "path";
+
+const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
@@ -7,11 +11,15 @@ export default defineConfig({
     environment: "jsdom",
     include: ["tests/**/*.{test,spec}.{ts,tsx}"],
     setupFiles: ["./tests/setup.ts"],
+    maxWorkers: 1,
   },
   resolve: {
     alias: {
-      "@": new URL("./src", import.meta.url).pathname,
-      "@/lib": new URL("./lib", import.meta.url).pathname,
+      "@": path.resolve(__dirname, "./src"),
+      "@/lib": path.resolve(__dirname, "./lib"),
+      "@/domain": path.resolve(__dirname, "./domain"),
+      "@/services": path.resolve(__dirname, "./services"),
+      "@/components": path.resolve(__dirname, "./components"),
     },
   },
 });
