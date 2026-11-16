@@ -15,7 +15,6 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
       "@/lib": path.resolve(__dirname, "./lib"),
       "@/domain": path.resolve(__dirname, "./domain"),
       "@/services": path.resolve(__dirname, "./services"),

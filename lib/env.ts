@@ -31,6 +31,9 @@ const envSchema = z.object({
   // Security
   GUEST_SESSION_SECRET: z.string().min(32),
   ADMIN_BOOTSTRAP_EMAIL: z.string().email(),
+  CRON_SECRET: z.string().min(32).optional(),
+  CONGRESS_GOV_API_KEY: z.string().optional(),
+  ADMIN_NOTIFICATION_EMAIL: z.string().email().optional(),
 
   // Environment
   NODE_ENV: z.enum(["development", "staging", "production"]).default("development"),

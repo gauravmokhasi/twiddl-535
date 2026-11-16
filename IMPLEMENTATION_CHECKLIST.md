@@ -32,10 +32,10 @@
 - [x] `supabase/migrations/0001_initial_schema.sql` â€” initial schema with RLS enabled (default deny)
 - [x] `.github/workflows/ci.yml` â€” lint, typecheck, test, build on PR/push
 - [x] README, ENV_VARS.md, SECURITY.md, DEPLOYMENT.md
-- [ ] Run `npm run lint` â€” verify passes
-- [ ] Run `npm run typecheck` â€” verify passes
-- [ ] Run `npm run test` â€” verify passes
-- [ ] Run `npm run build` â€” verify passes
+- [x] Run `npm run lint` â€” verify passes
+- [x] Run `npm run typecheck` â€” verify passes
+- [x] Run `npm run test` â€” verify passes
+- [x] Run `npm run build` â€” verify passes
 
 ## Phase 2 â€” Database, Identity, and Access Control (planned)
 
@@ -60,13 +60,15 @@
 - [x] Game UI (responsive, accessible)
 - [x] Answer reveal with curated facts
 
-## Phase 4 â€” Roster, Admin, Cycle Management (planned)
+## Phase 4 â€” Roster, Admin, Cycle Management (complete)
 
-- [ ] Roster importer (congress.gov primary, fec.gov election confirmation)
-- [ ] Daily change detection (Supabase Cron)
-- [ ] Admin dashboard + pending change queue
-- [ ] Brevo admin approval emails (only for new pending items)
-- [ ] Cycle management (idempotent, no repeats)
+- [x] Roster importer (congress.gov primary, fec.gov election confirmation) — services/roster/sources.ts, import.ts
+- [x] Daily change detection (Supabase Cron) — services/roster/check.ts, app/api/cron/roster-check/route.ts
+- [x] Admin dashboard + pending change queue — services/admin/roster-changes.ts, app/api/admin/roster/*
+- [x] Brevo admin approval emails (only for new pending items) — email suppression logic, email_sent tracking
+- [x] Cycle management (idempotent, no repeats) — services/roster/cycle.ts, app/api/admin/cycle/create/route.ts
+- [x] Migration 0003: roster_verification_checks + daily_puzzles unique index
+- [x] Env: CRON_SECRET, CONGRESS_GOV_API_KEY, ADMIN_NOTIFICATION_EMAIL
 
 ## Phase 5 â€” Profiles, Streaks, Sharing (planned)
 
