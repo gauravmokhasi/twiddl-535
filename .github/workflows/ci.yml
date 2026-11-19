@@ -33,3 +33,7 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=high || true
+        continue-on-error: true
