@@ -33,16 +33,69 @@ export async function POST(request: NextRequest) {
 
     // Resolve the session: authenticated user or guest
     const user = await getCurrentUser();
-    let guestSessionId: string | null = null;
+
+    const body = await request.json();
+    const politicianId: string = body?.politician_id;
+
+    if (!politicianId || typeof politicianId !== "string") {
+      return NextResponse.json(
+        { error: "Valid politician_id required." },
+        { status: 400 }
+      );
+    }
+
+    const today = getTodayNewYorkDate();
+    const supabase = createServiceSupabaseClient();
+
+    // Get today's puzzle
+    const { data: puzzle } = await supabase
+      .from("daily_puzzles")
+      .select("id")
+      .eq("puzzle_date", today)
+      .not("published_at", "is", null)
+      .single();
+
+    if (!puzzle) {
+      return NextResponse.json(
+        { error: "No active puzzle for today." },
+        { status: 404 }
+      );
+    }
 
     if (user) {
-      // For registered users, we'd look up their user_daily_results session
-      // For now, guest-only flow; registered users use the same game session table
-      // via their profile mapping (to be fully implemented in Phase 5)
-      return NextResponse.json(
-        { error: "Registered user game flow coming in Phase 5." },
-        { status: 501 }
-      );
+      // Registered user flow
+      // Ensure a user_daily_results row exists for today's puzzle
+      let { data: gameSession } = await supabase
+        .from("user_daily_results")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("puzzle_date", today)
+        .single();
+
+      if (!gameSession) {
+        const { data: created, error: createError } = await supabase
+          .from("user_daily_results")
+          .insert({
+            user_id: user.id,
+            puzzle_date: today,
+            temporary_guesses: [],
+            finalized: false,
+          })
+          .select()
+          .single();
+
+        if (createError || !created) {
+          throw new Error("Failed to create game session.");
+        }
+        gameSession = created;
+      }
+
+      const result = await submitGuess({
+        userId: user.id,
+        politicianId,
+      });
+
+      return NextResponse.json(result);
     }
 
     // Guest session from cookie
@@ -62,41 +115,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    guestSessionId = session.id;
-
-    const body = await request.json();
-    const politicianId: string = body?.politician_id;
-
-    if (!politicianId || typeof politicianId !== "string") {
-      return NextResponse.json(
-        { error: "Valid politician_id required." },
-        { status: 400 }
-      );
-    }
-
-    // Get today's puzzle to associate the game session
-    const today = getTodayNewYorkDate();
-    const supabase = createServiceSupabaseClient();
-
-    const { data: puzzle } = await supabase
-      .from("daily_puzzles")
-      .select("id")
-      .eq("puzzle_date", today)
-      .not("published_at", "is", null)
-      .single();
-
-    if (!puzzle) {
-      return NextResponse.json(
-        { error: "No active puzzle for today." },
-        { status: 404 }
-      );
-    }
-
     // Ensure a guest_game_sessions row exists for this guest + puzzle
     let { data: gameSession } = await supabase
       .from("guest_game_sessions")
       .select("id")
-      .eq("guest_session_id", guestSessionId)
+      .eq("guest_session_id", session.id)
       .eq("daily_puzzle_id", puzzle.id)
       .single();
 
@@ -104,7 +127,7 @@ export async function POST(request: NextRequest) {
       const { data: created, error: createError } = await supabase
         .from("guest_game_sessions")
         .insert({
-          guest_session_id: guestSessionId,
+          guest_session_id: session.id,
           daily_puzzle_id: puzzle.id,
           temporary_guesses: [],
         })
@@ -118,7 +141,7 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await submitGuess({
-      guestSessionId,
+      guestSessionId: session.id,
       politicianId,
     });
 

@@ -4,6 +4,8 @@
  * All guess validation, limit enforcement, and result finalization happens
  * server-side. The client never sees the answer, future schedule, or
  * privileged data.
+ *
+ * Supports both guest sessions (guestSessionId) and registered users (userId).
  */
 
 import { createServiceSupabaseClient } from "@/lib/supabase/server";
@@ -43,6 +45,24 @@ export interface GameCompletion {
   };
 }
 
+function sessionKeyFor(table: string): string {
+  return table === "guest_game_sessions"
+    ? "guest_session_id"
+    : "user_id";
+}
+
+function sessionFilterFor(
+  table: string,
+  guestSessionId?: string,
+  userId?: string,
+  puzzleId?: string
+): Record<string, unknown> {
+  if (table === "guest_game_sessions") {
+    return { guest_session_id: guestSessionId, daily_puzzle_id: puzzleId };
+  }
+  return { user_id: userId };
+}
+
 /**
  * Submit a guess for the daily puzzle.
  *
@@ -54,9 +74,11 @@ export interface GameCompletion {
  */
 export async function submitGuess({
   guestSessionId,
+  userId,
   politicianId,
 }: {
-  guestSessionId: string;
+  guestSessionId?: string;
+  userId?: string;
   politicianId: string;
 }): Promise<GuessResult> {
   const supabase = createServiceSupabaseClient();
@@ -83,27 +105,27 @@ export async function submitGuess({
     throw new AppError("No active puzzle for today.", 404, true);
   }
 
-  // Supabase .single() may return an array depending on type inference;
-  // normalize to a single object.
   const puzzleData = Array.isArray(puzzle) ? puzzle[0] : puzzle;
   const puzzleId = puzzleData.id;
 
+  const table = userId ? "user_daily_results" : "guest_game_sessions";
+  const filter = sessionFilterFor(table, guestSessionId, userId, puzzleId);
+
   const { data: gameSession, error: sessionError } = await supabase
-    .from("guest_game_sessions")
+    .from(table)
     .select("*")
-    .eq("guest_session_id", guestSessionId)
-    .eq("daily_puzzle_id", puzzleId)
+    .eq(Object.keys(filter)[0], Object.values(filter)[0])
     .single();
 
   if (sessionError || !gameSession) {
     throw new AppError("Game session not found. Start a new game.", 404, true);
   }
 
-  if (gameSession.finalized) {
+  if ((gameSession as any).finalized) {
     throw new AppError("This game has already been finalized.", 409, true);
   }
 
-  const temporaryGuesses: string[] = gameSession.temporary_guesses ?? [];
+  const temporaryGuesses: string[] = (gameSession as any).temporary_guesses ?? [];
   if (temporaryGuesses.length >= MAX_TOTAL_GUESSES) {
     throw new AppError("Maximum guesses reached. Game is over.", 409, true);
   }
@@ -128,6 +150,7 @@ export async function submitGuess({
   const answerSnapshot = Array.isArray(puzzleData.puzzle_snapshots)
     ? puzzleData.puzzle_snapshots[0]
     : puzzleData.puzzle_snapshots;
+
   const answerAttributes: PoliticianAttributes = {
     id: puzzleData.politician_id,
     name: (answerSnapshot as any).name,
@@ -160,7 +183,7 @@ export async function submitGuess({
   const guessNumber = newGuesses.length;
   const isCorrect = politicianId === puzzleData.politician_id;
 
-  let photoClueRevealed = gameSession.used_photo_clue ?? false;
+  let photoClueRevealed = (gameSession as any).used_photo_clue ?? false;
   let gameOver = false;
   let result: "win" | "loss" | null = null;
 
@@ -174,23 +197,28 @@ export async function submitGuess({
     photoClueRevealed = true;
   }
 
+  const updateData: Record<string, unknown> = {
+    temporary_guesses: newGuesses,
+    used_photo_clue: photoClueRevealed,
+    result: gameOver ? result : null,
+    completed_at: gameOver ? new Date().toISOString() : null,
+  };
+
+  if (!userId) {
+    updateData["finalized"] = gameOver;
+  }
+
   const { error: updateError } = await supabase
-    .from("guest_game_sessions")
-    .update({
-      temporary_guesses: newGuesses,
-      used_photo_clue: photoClueRevealed,
-      result: gameOver ? result : null,
-      completed_at: gameOver ? new Date().toISOString() : null,
-      finalized: gameOver,
-    })
-    .eq("id", gameSession.id);
+    .from(table)
+    .update(updateData)
+    .eq(Object.keys(filter)[0], Object.values(filter)[0]);
 
   if (updateError) {
     logger({
       level: "error",
       message: "[game] failed to update session",
       service: "twiddl535",
-      session_id: gameSession.id,
+      session_id: userId ?? guestSessionId,
       error: updateError.message,
     });
     throw new AppError("Failed to record guess.", 500, true);
@@ -207,39 +235,49 @@ export async function submitGuess({
   };
 }
 
+
 /**
  * Finalize the game and write the permanent result.
  * Returns completion data including the answer and reveal data.
  */
 export async function finalizeGame({
   guestSessionId,
+  userId,
   puzzleId,
 }: {
-  guestSessionId: string;
+  guestSessionId?: string;
+  userId?: string;
   puzzleId: string;
 }): Promise<GameCompletion> {
   const supabase = createServiceSupabaseClient();
 
+  const table = userId ? "user_daily_results" : "guest_game_sessions";
+  const filter = sessionFilterFor(table, guestSessionId, userId, puzzleId);
+
   const { data: gameSession, error: sessionError } = await supabase
-    .from("guest_game_sessions")
+    .from(table)
     .select("*")
-    .eq("guest_session_id", guestSessionId)
-    .eq("daily_puzzle_id", puzzleId)
+    .eq(Object.keys(filter)[0], Object.values(filter)[0])
     .single();
 
   if (sessionError || !gameSession) {
     throw new AppError("Game session not found.", 404, true);
   }
 
-  if (!gameSession.finalized) {
+  if (!(gameSession as any).finalized) {
     throw new AppError("Game is not yet finalized.", 409, true);
   }
 
+  const resultTable = userId ? "user_daily_results" : "finalized_daily_results";
+  const idKey = userId ? "user_id" : "guest_session_id";
+  const puzzleKey = userId ? "puzzle_date" : "daily_puzzle_id";
+  const puzzleValue = userId ? new Date().toISOString().split("T")[0] : puzzleId;
+
   const { data: existingResult } = await supabase
-    .from("finalized_daily_results")
+    .from(resultTable)
     .select("id")
-    .eq("guest_session_id", guestSessionId)
-    .eq("daily_puzzle_id", puzzleId)
+    .eq(idKey, userId ?? guestSessionId)
+    .eq(puzzleKey, puzzleValue)
     .single();
 
   if (existingResult) {
@@ -258,11 +296,11 @@ export async function finalizeGame({
     throw new AppError("Puzzle not found.", 404, true);
   }
 
-  // Supabase .single() may return an array depending on type inference
   const puzzleData = Array.isArray(puzzle) ? puzzle[0] : puzzle;
   const snapshot = Array.isArray(puzzleData.puzzle_snapshots)
     ? puzzleData.puzzle_snapshots[0]
     : puzzleData.puzzle_snapshots;
+
   const facts = (puzzleData.curated_facts ?? []).slice(0, 3).map((f: any) => ({
     fact_text: f.fact_text,
     source_url: f.source_url,
@@ -270,14 +308,14 @@ export async function finalizeGame({
   }));
 
   const { error: resultError } = await supabase
-    .from("finalized_daily_results")
+    .from(resultTable)
     .insert({
-      guest_session_id: guestSessionId,
-      daily_puzzle_id: puzzleId,
-      result: gameSession.result ?? "loss",
-      guess_count: (gameSession.temporary_guesses ?? []).length,
-      used_photo_clue: gameSession.used_photo_clue ?? false,
-      completed_at: gameSession.completed_at,
+      [idKey]: userId ?? guestSessionId,
+      [puzzleKey]: puzzleValue,
+      result: (gameSession as any).result ?? "loss",
+      guess_count: ((gameSession as any).temporary_guesses ?? []).length,
+      used_photo_clue: (gameSession as any).used_photo_clue ?? false,
+      completed_at: (gameSession as any).completed_at,
     });
 
   if (resultError) {
@@ -285,7 +323,7 @@ export async function finalizeGame({
       level: "error",
       message: "[game] failed to write finalized result",
       service: "twiddl535",
-      session_id: guestSessionId,
+      session_id: userId ?? guestSessionId,
       error: resultError.message,
     });
     throw new AppError("Failed to finalize result.", 500, true);
@@ -303,9 +341,9 @@ export async function finalizeGame({
   };
 
   return {
-    result: (gameSession.result ?? "loss") as "win" | "loss",
-    guess_count: (gameSession.temporary_guesses ?? []).length,
-    used_photo_clue: gameSession.used_photo_clue ?? false,
+    result: (gameSession as any).result ?? "loss",
+    guess_count: ((gameSession as any).temporary_guesses ?? []).length,
+    used_photo_clue: (gameSession as any).used_photo_clue ?? false,
     answer: answerAttributes,
     reveal_data: {
       photo_url: (snapshot as any).photo_url ?? null,
@@ -322,20 +360,22 @@ export async function finalizeGame({
  */
 export async function getGameState({
   guestSessionId,
+  userId,
   puzzleId,
 }: {
-  guestSessionId: string;
+  guestSessionId?: string;
+  userId?: string;
   puzzleId: string;
 }) {
   const supabase = createServiceSupabaseClient();
 
+  const table = userId ? "user_daily_results" : "guest_game_sessions";
+  const filter = sessionFilterFor(table, guestSessionId, userId, puzzleId);
+
   const { data: session, error } = await supabase
-    .from("guest_game_sessions")
-    .select(
-      "temporary_guesses, used_photo_clue, result, finalized, completed_at"
-    )
-    .eq("guest_session_id", guestSessionId)
-    .eq("daily_puzzle_id", puzzleId)
+    .from(table)
+    .select("temporary_guesses, used_photo_clue, result, finalized, completed_at")
+    .eq(Object.keys(filter)[0], Object.values(filter)[0])
     .single();
 
   if (error || !session) {
@@ -348,15 +388,16 @@ export async function getGameState({
     };
   }
 
-  const guesses = session.temporary_guesses ?? [];
+  const guesses = (session as any).temporary_guesses ?? [];
   return {
     has_session: true,
     guesses_used: guesses.length,
     max_guesses: MAX_TOTAL_GUESSES,
-    photo_clue_used: session.used_photo_clue ?? false,
-    game_over: session.finalized ?? false,
-    result: session.result,
+    photo_clue_used: (session as any).used_photo_clue ?? false,
+    game_over: (session as any).finalized ?? false,
+    result: (session as any).result,
   };
 }
 
 export { MAX_NORMAL_GUESSES, MAX_TOTAL_GUESSES };
+

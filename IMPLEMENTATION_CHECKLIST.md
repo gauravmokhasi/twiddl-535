@@ -70,14 +70,17 @@
 - [x] Migration 0003: roster_verification_checks + daily_puzzles unique index
 - [x] Env: CRON_SECRET, CONGRESS_GOV_API_KEY, ADMIN_NOTIFICATION_EMAIL
 
-## Phase 5 â€” Profiles, Streaks, Sharing (planned)
+## Phase 5 â€” Profiles, Streaks, Sharing (complete)
 
-- [ ] Profile names + validation
-- [ ] User history, streaks, success rate
-- [ ] Archive play (no streak impact)
-- [ ] Guest history transfer (with consent)
-- [ ] Share button (Web Share API + clipboard fallback)
-- [ ] PostHog events (privacy-conscious)
+- [x] Profile names + validation — services/profile.ts, app/api/profile/display-name/route.ts
+- [x] User history, streaks, success rate — services/streaks.ts, services/history.ts
+- [x] Archive play (no streak impact) — services/history.ts recordArchiveResult, app/api/game/archive/route.ts
+- [x] Guest history transfer (with consent) — services/transfer.ts, app/api/guest/transfer/route.ts
+- [x] Share button (Web Share API + clipboard fallback) — app/api/game/share/route.ts, AnswerReveal.tsx
+- [x] PostHog events (privacy-conscious) — services/posthog.ts
+- [x] Game engine supports registered users — services/game/engine.ts (userId support)
+- [x] Migration 0004: user_daily_results temporary_guesses + finalized columns
+- [x] Tests: streaks (8), profile validation (6) — 14 new tests
 
 ## Phase 6 â€” Hardening, QA, Launch (planned)
 
