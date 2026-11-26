@@ -62,7 +62,7 @@ describe("answer secrecy in client code", () => {
   });
 
   for (const file of allClientFiles) {
-    const relativePath = path.relative(process.cwd(), file);
+    const relativePath = path.relative(process.cwd(), file) as string;
     const content = readFileSafe(file);
 
     // Client components should never reference SUPABASE_SERVICE_ROLE_KEY
