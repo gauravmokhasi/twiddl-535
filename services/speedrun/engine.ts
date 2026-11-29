@@ -25,10 +25,10 @@ export interface SpeedrunClueResult {
 }
 
 export interface SpeedrunStartResult {
-  run_id: string;
+  run_id: string | null;
   senator_count: number;
-  start_time: string;
-  current_senator: PoliticianAttributes;
+  start_time: string | null;
+  current_senator: PoliticianAttributes | null;
 }
 
 export interface SpeedrunGuessResult {
@@ -321,7 +321,7 @@ export async function submitSpeedrunGuess({
   let newIdentified = run.identified_count;
   let runEnded = false;
   let result: "win" | "loss" | null = null;
-  let runSummary: any = null;
+  const runSummary: any | null = null;
 
   if (isCorrect) {
     newCorrect++;

@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       guestSessionId = session.id;
     }
 
-    const state = await getSpeedrunState({ userId: user?.id ?? null, guestSessionId });
+    const state = await getSpeedrunState({ userId: user?.id, guestSessionId: guestSessionId ?? undefined });
     return NextResponse.json(state);
   } catch (err) {
     return NextResponse.json(

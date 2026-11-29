@@ -14,10 +14,6 @@ export default function SpeedrunLeaderboardsPage() {
   const [milestone, setMilestone] = useState(10);
   const [period, setPeriod] = useState("alltime");
 
-  useEffect(() => {
-    fetchLeaderboard();
-  }, [milestone, period]);
-
   async function fetchLeaderboard() {
     try {
       const res = await fetch(`/api/speedrun/leaderboards?milestone=${milestone}&period=${period}`);
@@ -27,6 +23,10 @@ export default function SpeedrunLeaderboardsPage() {
       setLeaderboard([]);
     }
   }
+
+  useEffect(() => {
+    fetchLeaderboard();
+  }, [milestone, period]);
 
   const formatTime = (s: number) => {
     const m = Math.floor(s / 60);

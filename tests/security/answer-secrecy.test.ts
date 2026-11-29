@@ -21,7 +21,7 @@ function getAllTsFiles(dir: string): string[] {
   const entries = fs.readdirSync(dir, { recursive: true });
   const files: string[] = [];
   for (const entry of entries) {
-    const fullPath = path.join(dir, entry);
+    const fullPath = path.join(dir, entry as string);
     try {
       const stat = fs.statSync(fullPath);
       if (stat.isDirectory()) continue;

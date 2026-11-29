@@ -32,8 +32,8 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await startSpeedrunRun({
-      userId: user?.id ?? null,
-      guestSessionId,
+      userId: user?.id,
+      guestSessionId: guestSessionId ?? undefined,
     });
 
     return NextResponse.json(result);

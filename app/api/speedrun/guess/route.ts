@@ -41,8 +41,8 @@ export async function POST(request: NextRequest) {
     const result = await submitSpeedrunGuess({
       runId: run_id,
       politicianId: politician_id,
-      userId: user?.id ?? null,
-      guestSessionId,
+      userId: user?.id,
+      guestSessionId: guestSessionId ?? undefined,
     });
 
     return NextResponse.json(result);
