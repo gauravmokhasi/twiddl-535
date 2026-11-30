@@ -166,8 +166,9 @@ UNION ALL SELECT 'puzzle_snapshots', count(*) FROM puzzle_snapshots
 ORDER BY table_name;
 
 -- Show today's puzzle
-SELECT dp.id, dp.puzzle_date, dp.published_at, p.name AS answer_name, p.state, p.party, p.chamber
+SELECT dp.id, dp.puzzle_date, dp.published_at, p.name AS answer_name, ct.state, p.party, 'senate' AS chamber
 FROM daily_puzzles dp
 JOIN politicians p ON p.id = dp.politician_id
+JOIN congressional_terms ct ON ct.politician_id = p.id AND ct.congress_number = 120
 WHERE dp.puzzle_date = CURRENT_DATE
   AND dp.published_at IS NOT NULL;
