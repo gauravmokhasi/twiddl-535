@@ -87,18 +87,18 @@ BEGIN
          (v_durbin_id,    'senate', 'IL', 'Democrat', '1997-01-03', NULL, 120, 'https://www.congress.gov/senator/dick-durbin'),
          (v_ernst_id,     'senate', 'IA', 'Republican', '2015-01-03', NULL, 120, 'https://www.congress.gov/senator/joni-ernst');
 
-  INSERT INTO politician_confirmations (politician_id, congress_cycle_id, source_id, confirmation_status, reason, verified_by)
+  INSERT INTO politician_confirmations (politician_id, congress_cycle_id, source_id, confirmation_status, reason)
   VALUES
-    (v_baldwin_id,  v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_barrasso_id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_bennet_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_blumenthal_id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_booker_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_boozman_id,  v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_braun_id,    v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_duckworth_id,v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_durbin_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed'),
-    (v_ernst_id,    v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch', 'Seed');
+    (v_baldwin_id,  v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_barrasso_id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_bennet_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_blumenthal_id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_booker_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_boozman_id,  v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_braun_id,    v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_duckworth_id,v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_durbin_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
+    (v_ernst_id,    v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch');
   INSERT INTO curated_facts (politician_id, fact_text, source_url, source_type, verification_date, verified_by, is_active)
   VALUES
     (v_baldwin_id,  'First woman elected to the U.S. Senate from Wisconsin.', 'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
