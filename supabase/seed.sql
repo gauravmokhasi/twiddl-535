@@ -28,6 +28,9 @@ DECLARE
   v_snapshot_id   UUID;
   v_today         DATE := CURRENT_DATE;
 BEGIN
+  -------------------------------------------------------------------------
+  -- 1. Congress cycle — 120th Congress, active (idempotent)
+  -------------------------------------------------------------------------
   SELECT id INTO v_cycle_id
   FROM congress_cycles
   WHERE congress_number = 120
@@ -41,6 +44,9 @@ BEGIN
     UPDATE congress_cycles SET status = 'active' WHERE id = v_cycle_id;
   END IF;
 
+  -------------------------------------------------------------------------
+  -- 2. Roster source (idempotent)
+  -------------------------------------------------------------------------
   SELECT id INTO v_source_id
   FROM roster_sources
   WHERE name = 'Seed launch data'
@@ -52,6 +58,10 @@ BEGIN
     RETURNING id INTO v_source_id;
   END IF;
 
+  -------------------------------------------------------------------------
+  -- 3. Politicians — 10 U.S. Senators (idempotent via bio_guide_id)
+  --    INSERT then SELECT to avoid RETURNING INTO issues
+  -------------------------------------------------------------------------
   SELECT id INTO v_baldwin_id FROM politicians WHERE bio_guide_id = 'SEED-BALDWIN';
   IF v_baldwin_id IS NULL THEN
     INSERT INTO politicians (bio_guide_id, name, gender, born_on)
@@ -96,60 +106,6 @@ BEGIN
 
   SELECT id INTO v_braun_id FROM politicians WHERE bio_guide_id = 'SEED-BRAUN';
   IF v_braun_id IS NULL THEN
-  DELETE FROM congressional_terms
-  WHERE politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%')
-    AND congress_number = 120;
-
-  INSERT INTO congressional_terms (politician_id, chamber, state, party, start_date, end_date, congress_number, source_url)
-  VALUES
-    (v_baldwin_id,  'senate', 'WI', 'Democrat', '2013-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-baldwin'),
-    (v_barrasso_id, 'senate', 'WY', 'Republican', '2007-01-03', NULL, 120, 'https://www.congress.gov/senator/john-barrasso'),
-    (v_bennet_id,    'senate', 'CO', 'Democrat', '2009-01-21', NULL, 120, 'https://www.congress.gov/senator/michael-bennet'),
-    (v_blumenthal_id,'senate', 'CT', 'Democrat', '2011-01-03', NULL, 120, 'https://www.congress.gov/senator/richard-blumenthal'),
-    (v_booker_id,    'senate', 'NJ', 'Democrat', '2013-10-31', NULL, 120, 'https://www.congress.gov/senator/cory-booker'),
-    (v_boozman_id,   'senate', 'AR', 'Republican', '2011-01-03', NULL, 120, 'https://www.congress.gov/senator/john-boozman'),
-    (v_braun_id,     'senate', 'IN', 'Republican', '2019-01-03', NULL, 120, 'https://www.congress.gov/senator/mike-braun'),
-    (v_duckworth_id, 'senate', 'IL', 'Democrat', '2017-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-duckworth'),
-    (v_durbin_id,    'senate', 'IL', 'Democrat', '1997-01-03', NULL, 120, 'https://www.congress.gov/senator/dick-durbin'),
-    (v_ernst_id,     'senate', 'IA', 'Republican', '2015-01-03', NULL, 120, 'https://www.congress.gov/senator/joni-ernst');
-
-  DELETE FROM politician_confirmations
-  WHERE congress_cycle_id = v_cycle_id
-    AND politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%');
-
-  INSERT INTO politician_confirmations (politician_id, congress_cycle_id, source_id, confirmation_status, reason)
-  SELECT id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'
-  FROM politicians
-  WHERE bio_guide_id LIKE 'SEED-%';
-
-  DELETE FROM curated_facts
-  WHERE politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%')
-    AND source_type = 'reference_dataset';
-
-  INSERT INTO curated_facts (politician_id, fact_text, source_url, source_type, verification_date, verified_by, is_active)
-  SELECT p.id, f.fact_text, 'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true
-  FROM politicians p
-  JOIN (VALUES
-    ('SEED-BALDWIN',  'First woman elected to the U.S. Senate from Wisconsin.'),
-    ('SEED-BARRASSO', 'Orthopedic surgeon before entering the U.S. Senate.'),
-    ('SEED-BENNET',   'Former superintendent of Denver Public Schools.'),
-    ('SEED-BLUMENTHAL', 'Former Attorney General of Connecticut.'),
-    ('SEED-BOOKER',   'Former Mayor of Newark, New Jersey.'),
-    ('SEED-BOZMAN',   'Optometrist before entering the U.S. Senate.'),
-    ('SEED-BRAUN',    'Farmer and businessman before entering the U.S. Senate.'),
-    ('SEED-DUCKWORTH','First Thai-American woman elected to Congress.'),
-    ('SEED-DURBIN',   'Senate Majority Whip.'),
-    ('SEED-ERNST',    'First female combat veteran elected to the U.S. Senate.')
-  ) AS f(bg, fact_text) ON p.bio_guide_id = f.bg;
-
-  DELETE FROM eligible_roster
-  WHERE cycle_id = v_cycle_id
-    AND politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%');
-
-  INSERT INTO eligible_roster (cycle_id, politician_id, status)
-  SELECT v_cycle_id, id, 'eligible'
-  FROM politicians
-  WHERE bio_guide_id LIKE 'SEED-%';
     INSERT INTO politicians (bio_guide_id, name, gender, born_on)
     VALUES ('SEED-BRAUN', 'Mike Braun', 'male', '1964-04-24');
     SELECT id INTO v_braun_id FROM politicians WHERE bio_guide_id = 'SEED-BRAUN';
@@ -175,6 +131,78 @@ BEGIN
     VALUES ('SEED-ERNST', 'Joni Ernst', 'female', '1970-07-01');
     SELECT id INTO v_ernst_id FROM politicians WHERE bio_guide_id = 'SEED-ERNST';
   END IF;
+
+  -------------------------------------------------------------------------
+  -- 4. Congressional terms (120th Congress, Senate) — idempotent
+  -------------------------------------------------------------------------
+  DELETE FROM congressional_terms
+  WHERE politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%')
+    AND congress_number = 120;
+
+  INSERT INTO congressional_terms (politician_id, chamber, state, party, start_date, end_date, congress_number, source_url)
+  VALUES
+    (v_baldwin_id,  'senate', 'WI', 'Democrat', '2013-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-baldwin'),
+    (v_barrasso_id, 'senate', 'WY', 'Republican', '2007-01-03', NULL, 120, 'https://www.congress.gov/senator/john-barrasso'),
+    (v_bennet_id,    'senate', 'CO', 'Democrat', '2009-01-21', NULL, 120, 'https://www.congress.gov/senator/michael-bennet'),
+    (v_blumenthal_id,'senate', 'CT', 'Democrat', '2011-01-03', NULL, 120, 'https://www.congress.gov/senator/richard-blumenthal'),
+    (v_booker_id,    'senate', 'NJ', 'Democrat', '2013-10-31', NULL, 120, 'https://www.congress.gov/senator/cory-booker'),
+    (v_boozman_id,   'senate', 'AR', 'Republican', '2011-01-03', NULL, 120, 'https://www.congress.gov/senator/john-boozman'),
+    (v_braun_id,     'senate', 'IN', 'Republican', '2019-01-03', NULL, 120, 'https://www.congress.gov/senator/mike-braun'),
+    (v_duckworth_id, 'senate', 'IL', 'Democrat', '2017-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-duckworth'),
+    (v_durbin_id,    'senate', 'IL', 'Democrat', '1997-01-03', NULL, 120, 'https://www.congress.gov/senator/dick-durbin'),
+    (v_ernst_id,     'senate', 'IA', 'Republican', '2015-01-03', NULL, 120, 'https://www.congress.gov/senator/joni-ernst');
+
+  -------------------------------------------------------------------------
+  -- 5. Politician confirmations (confirmed for 120th cycle) — idempotent
+  -------------------------------------------------------------------------
+  DELETE FROM politician_confirmations
+  WHERE congress_cycle_id = v_cycle_id
+    AND politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%');
+
+  INSERT INTO politician_confirmations (politician_id, congress_cycle_id, source_id, confirmation_status, reason)
+  SELECT id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'
+  FROM politicians
+  WHERE bio_guide_id LIKE 'SEED-%';
+
+  -------------------------------------------------------------------------
+  -- 6. Curated facts (for answer reveals) — idempotent
+  -------------------------------------------------------------------------
+  DELETE FROM curated_facts
+  WHERE politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%')
+    AND source_type = 'reference_dataset';
+
+  INSERT INTO curated_facts (politician_id, fact_text, source_url, source_type, verification_date, verified_by, is_active)
+  SELECT p.id, f.fact_text, 'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true
+  FROM politicians p
+  JOIN (VALUES
+    ('SEED-BALDWIN',  'First woman elected to the U.S. Senate from Wisconsin.'),
+    ('SEED-BARRASSO', 'Orthopedic surgeon before entering the U.S. Senate.'),
+    ('SEED-BENNET',   'Former superintendent of Denver Public Schools.'),
+    ('SEED-BLUMENTHAL', 'Former Attorney General of Connecticut.'),
+    ('SEED-BOOKER',   'Former Mayor of Newark, New Jersey.'),
+    ('SEED-BOZMAN',   'Optometrist before entering the U.S. Senate.'),
+    ('SEED-BRAUN',    'Farmer and businessman before entering the U.S. Senate.'),
+    ('SEED-DUCKWORTH','First Thai-American woman elected to Congress.'),
+    ('SEED-DURBIN',   'Senate Majority Whip.'),
+    ('SEED-ERNST',    'First female combat veteran elected to the U.S. Senate.')
+  ) AS f(bg, fact_text) ON p.bio_guide_id = f.bg;
+
+  -------------------------------------------------------------------------
+  -- 7. Eligible roster — all 10 senators eligible for 120th cycle (idempotent)
+  -------------------------------------------------------------------------
+  DELETE FROM eligible_roster
+  WHERE cycle_id = v_cycle_id
+    AND politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%');
+
+  INSERT INTO eligible_roster (cycle_id, politician_id, status)
+  SELECT v_cycle_id, id, 'eligible'
+  FROM politicians
+  WHERE bio_guide_id LIKE 'SEED-%';
+
+  -------------------------------------------------------------------------
+  -- 8. Daily puzzle for today (published) — idempotent
+  --    Handles circular FK: daily_puzzles.puzzle_snapshot_id <-> puzzle_snapshots.daily_puzzle_id
+  -------------------------------------------------------------------------
   SELECT id INTO v_puzzle_id
   FROM daily_puzzles
   WHERE puzzle_date = v_today
@@ -185,7 +213,7 @@ BEGIN
     ALTER TABLE daily_puzzles ALTER COLUMN puzzle_snapshot_id DROP NOT NULL;
 
     INSERT INTO daily_puzzles (congress_cycle_id, puzzle_date, politician_id, published_at)
-    SELECT v_cycle_id, v_today, id
+    SELECT v_cycle_id, v_today, id, now()
     FROM politicians
     WHERE bio_guide_id = 'SEED-BALDWIN'
     RETURNING id INTO v_puzzle_id;
@@ -223,7 +251,7 @@ UNION ALL SELECT 'daily_puzzles', count(*) FROM daily_puzzles
 UNION ALL SELECT 'puzzle_snapshots', count(*) FROM puzzle_snapshots
 ORDER BY table_name;
 
-SELECT dp.id, dp.puzzle_date, dp.published_at, p.name AS answer_name, ct.state, p.party, 'senate' AS chamber
+SELECT dp.id, dp.puzzle_date, dp.published_at, p.name AS answer_name, ct.state, ct.party, 'senate' AS chamber
 FROM daily_puzzles dp
 JOIN politicians p ON p.id = dp.politician_id
 JOIN congressional_terms ct ON ct.politician_id = p.id AND ct.congress_number = 120
