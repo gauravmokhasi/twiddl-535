@@ -1,5 +1,6 @@
 -- Twiddl535 — Database seed data for launch
 -- Run this in the Supabase SQL Editor against your production project.
+-- Idempotent: safe to re-run if some data already exists.
 -- Populates the minimum data needed for both games:
 --   1. 120th Congress cycle (active)
 --   2. 10 U.S. Senators (eligible_roster)
@@ -27,134 +28,189 @@ DECLARE
   v_snapshot_id   UUID;
   v_today         DATE := CURRENT_DATE;
 BEGIN
-  INSERT INTO congress_cycles (congress_number, effective_date, status)
-  VALUES (120, '2027-01-03', 'active')
-  RETURNING id INTO v_cycle_id;
+  SELECT id INTO v_cycle_id
+  FROM congress_cycles
+  WHERE congress_number = 120
+  LIMIT 1;
 
-  INSERT INTO roster_sources (name, url, source_type, notes)
-  VALUES ('Seed launch data', 'https://example.com/seed', 'reference_dataset', 'Initial seed data; replace with official source')
-  RETURNING id INTO v_source_id;
+  IF v_cycle_id IS NULL THEN
+    INSERT INTO congress_cycles (congress_number, effective_date, status)
+    VALUES (120, '2027-01-03', 'active')
+    RETURNING id INTO v_cycle_id;
+  ELSE
+    UPDATE congress_cycles SET status = 'active' WHERE id = v_cycle_id;
+  END IF;
+
+  SELECT id INTO v_source_id
+  FROM roster_sources
+  WHERE name = 'Seed launch data'
+  LIMIT 1;
+
+  IF v_source_id IS NULL THEN
+    INSERT INTO roster_sources (name, url, source_type, notes)
+    VALUES ('Seed launch data', 'https://example.com/seed', 'reference_dataset', 'Initial seed data; replace with official source')
+    RETURNING id INTO v_source_id;
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-BALDWIN',  'Tammy Baldwin',  'female', '1962-02-11')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_baldwin_id;
+  IF v_baldwin_id IS NULL THEN
+    SELECT id INTO v_baldwin_id FROM politicians WHERE bio_guide_id = 'SEED-BALDWIN';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-BARRASSO', 'John Barrasso', 'male',   '1952-07-21')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_barrasso_id;
+  IF v_barrasso_id IS NULL THEN
+    SELECT id INTO v_barrasso_id FROM politicians WHERE bio_guide_id = 'SEED-BARRASSO';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-BENNET',   'Michael Bennet', 'male',   '1964-11-28')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_bennet_id;
+  IF v_bennet_id IS NULL THEN
+    SELECT id INTO v_bennet_id FROM politicians WHERE bio_guide_id = 'SEED-BENNET';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-BLUMENTHAL', 'Richard Blumenthal', 'male', '1946-02-13')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_blumenthal_id;
+  IF v_blumenthal_id IS NULL THEN
+    SELECT id INTO v_blumenthal_id FROM politicians WHERE bio_guide_id = 'SEED-BLUMENTHAL';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-BOOKER',   'Cory Booker', 'male', '1969-04-27')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_booker_id;
+  IF v_booker_id IS NULL THEN
+    SELECT id INTO v_booker_id FROM politicians WHERE bio_guide_id = 'SEED-BOOKER';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-BOZMAN',   'John Boozman', 'male', '1950-12-10')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_boozman_id;
+  INSERT INTO congressional_terms (politician_id, chamber, state, party, start_date, end_date, congress_number, source_url)
+  VALUES
+    (v_baldwin_id,  'senate', 'WI', 'Democrat', '2013-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-baldwin'),
+    (v_barrasso_id, 'senate', 'WY', 'Republican', '2007-01-03', NULL, 120, 'https://www.congress.gov/senator/john-barrasso'),
+    (v_bennet_id,    'senate', 'CO', 'Democrat', '2009-01-21', NULL, 120, 'https://www.congress.gov/senator/michael-bennet'),
+    (v_blumenthal_id,'senate', 'CT', 'Democrat', '2011-01-03', NULL, 120, 'https://www.congress.gov/senator/richard-blumenthal'),
+    (v_booker_id,    'senate', 'NJ', 'Democrat', '2013-10-31', NULL, 120, 'https://www.congress.gov/senator/cory-booker'),
+    (v_boozman_id,   'senate', 'AR', 'Republican', '2011-01-03', NULL, 120, 'https://www.congress.gov/senator/john-boozman'),
+    (v_braun_id,     'senate', 'IN', 'Republican', '2019-01-03', NULL, 120, 'https://www.congress.gov/senator/mike-braun'),
+    (v_duckworth_id, 'senate', 'IL', 'Democrat', '2017-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-duckworth'),
+    (v_durbin_id,    'senate', 'IL', 'Democrat', '1997-01-03', NULL, 120, 'https://www.congress.gov/senator/dick-durbin'),
+    (v_ernst_id,     'senate', 'IA', 'Republican', '2015-01-03', NULL, 120, 'https://www.congress.gov/senator/joni-ernst')
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO politician_confirmations (politician_id, congress_cycle_id, source_id, confirmation_status, reason)
+  SELECT id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'
+  FROM politicians
+  WHERE bio_guide_id LIKE 'SEED-%'
+  ON CONFLICT (politician_id, congress_cycle_id) DO UPDATE SET confirmation_status = EXCLUDED.confirmation_status;
+
+  INSERT INTO curated_facts (politician_id, fact_text, source_url, source_type, verification_date, verified_by, is_active)
+  SELECT p.id, f.fact_text, 'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true
+  FROM politicians p
+  JOIN (VALUES
+    ('SEED-BALDWIN',  'First woman elected to the U.S. Senate from Wisconsin.'),
+    ('SEED-BARRASSO', 'Orthopedic surgeon before entering the U.S. Senate.'),
+    ('SEED-BENNET',   'Former superintendent of Denver Public Schools.'),
+    ('SEED-BLUMENTHAL', 'Former Attorney General of Connecticut.'),
+    ('SEED-BOOKER',   'Former Mayor of Newark, New Jersey.'),
+    ('SEED-BOZMAN',   'Optometrist before entering the U.S. Senate.'),
+    ('SEED-BRAUN',    'Farmer and businessman before entering the U.S. Senate.'),
+    ('SEED-DUCKWORTH','First Thai-American woman elected to Congress.'),
+    ('SEED-DURBIN',   'Senate Majority Whip.'),
+    ('SEED-ERNST',    'First female combat veteran elected to the U.S. Senate.')
+  ) AS f(bg, fact_text) ON p.bio_guide_id = f.bg
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO eligible_roster (cycle_id, politician_id, status)
+  SELECT v_cycle_id, id, 'eligible'
+  FROM politicians
+  WHERE bio_guide_id LIKE 'SEED-%'
+  ON CONFLICT (cycle_id, politician_id) DO UPDATE SET status = EXCLUDED.status;
+  IF v_boozman_id IS NULL THEN
+    SELECT id INTO v_boozman_id FROM politicians WHERE bio_guide_id = 'SEED-BOZMAN';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-BRAUN',    'Mike Braun', 'male', '1964-04-24')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_braun_id;
+  IF v_braun_id IS NULL THEN
+    SELECT id INTO v_braun_id FROM politicians WHERE bio_guide_id = 'SEED-BRAUN';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-DUCKWORTH','Tammy Duckworth','female','1968-03-12')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_duckworth_id;
+  IF v_duckworth_id IS NULL THEN
+    SELECT id INTO v_duckworth_id FROM politicians WHERE bio_guide_id = 'SEED-DUCKWORTH';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-DURBIN',   'Dick Durbin', 'male', '1944-11-21')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_durbin_id;
+  IF v_durbin_id IS NULL THEN
+    SELECT id INTO v_durbin_id FROM politicians WHERE bio_guide_id = 'SEED-DURBIN';
+  END IF;
 
   INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
   VALUES (gen_random_uuid(), 'SEED-ERNST',    'Joni Ernst', 'female', '1970-07-01')
+  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
   RETURNING id INTO v_ernst_id;
+  IF v_ernst_id IS NULL THEN
+    SELECT id INTO v_ernst_id FROM politicians WHERE bio_guide_id = 'SEED-ERNST';
+  END IF;
+  SELECT id INTO v_puzzle_id
+  FROM daily_puzzles
+  WHERE puzzle_date = v_today
+  AND published_at IS NOT NULL
+  LIMIT 1;
 
-  INSERT INTO congressional_terms (politician_id, chamber, state, party, start_date, end_date, congress_number, source_url)
-  VALUES (v_baldwin_id,  'senate', 'WI', 'Democrat', '2013-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-baldwin'),
-         (v_barrasso_id, 'senate', 'WY', 'Republican', '2007-01-03', NULL, 120, 'https://www.congress.gov/senator/john-barrasso'),
-         (v_bennet_id,    'senate', 'CO', 'Democrat', '2009-01-21', NULL, 120, 'https://www.congress.gov/senator/michael-bennet'),
-         (v_blumenthal_id,'senate', 'CT', 'Democrat', '2011-01-03', NULL, 120, 'https://www.congress.gov/senator/richard-blumenthal'),
-         (v_booker_id,    'senate', 'NJ', 'Democrat', '2013-10-31', NULL, 120, 'https://www.congress.gov/senator/cory-booker'),
-         (v_boozman_id,   'senate', 'AR', 'Republican', '2011-01-03', NULL, 120, 'https://www.congress.gov/senator/john-boozman'),
-         (v_braun_id,     'senate', 'IN', 'Republican', '2019-01-03', NULL, 120, 'https://www.congress.gov/senator/mike-braun'),
-         (v_duckworth_id, 'senate', 'IL', 'Democrat', '2017-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-duckworth'),
-         (v_durbin_id,    'senate', 'IL', 'Democrat', '1997-01-03', NULL, 120, 'https://www.congress.gov/senator/dick-durbin'),
-         (v_ernst_id,     'senate', 'IA', 'Republican', '2015-01-03', NULL, 120, 'https://www.congress.gov/senator/joni-ernst');
+  IF v_puzzle_id IS NULL THEN
+    ALTER TABLE daily_puzzles ALTER COLUMN puzzle_snapshot_id DROP NOT NULL;
 
-  INSERT INTO politician_confirmations (politician_id, congress_cycle_id, source_id, confirmation_status, reason)
-  VALUES
-    (v_baldwin_id,  v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_barrasso_id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_bennet_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_blumenthal_id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_booker_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_boozman_id,  v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_braun_id,    v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_duckworth_id,v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_durbin_id,   v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'),
-    (v_ernst_id,    v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch');
-  INSERT INTO curated_facts (politician_id, fact_text, source_url, source_type, verification_date, verified_by, is_active)
-  VALUES
-    (v_baldwin_id,  'First woman elected to the U.S. Senate from Wisconsin.', 'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_barrasso_id, 'Orthopedic surgeon before entering the U.S. Senate.',    'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_bennet_id,   'Former superintendent of Denver Public Schools.',        'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_blumenthal_id,'Former Attorney General of Connecticut.',              'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_booker_id,   'Former Mayor of Newark, New Jersey.',                    'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_boozman_id,  'Optometrist before entering the U.S. Senate.',           'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_braun_id,    'Farmer and businessman before entering the U.S. Senate.', 'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_duckworth_id,'First Thai-American woman elected to Congress.',         'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_durbin_id,   'Senate Majority Whip.',                                   'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true),
-    (v_ernst_id,    'First female combat veteran elected to the U.S. Senate.', 'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true);
+    INSERT INTO daily_puzzles (congress_cycle_id, puzzle_date, politician_id, published_at)
+    SELECT v_cycle_id, v_today, id
+    FROM politicians
+    WHERE bio_guide_id = 'SEED-BALDWIN'
+    RETURNING id INTO v_puzzle_id;
 
-  INSERT INTO eligible_roster (cycle_id, politician_id, status)
-  VALUES
-    (v_cycle_id, v_baldwin_id,  'eligible'),
-    (v_cycle_id, v_barrasso_id, 'eligible'),
-    (v_cycle_id, v_bennet_id,   'eligible'),
-    (v_cycle_id, v_blumenthal_id, 'eligible'),
-    (v_cycle_id, v_booker_id,   'eligible'),
-    (v_cycle_id, v_boozman_id,  'eligible'),
-    (v_cycle_id, v_braun_id,    'eligible'),
-    (v_cycle_id, v_duckworth_id,'eligible'),
-    (v_cycle_id, v_durbin_id,   'eligible'),
-    (v_cycle_id, v_ernst_id,    'eligible');
+    INSERT INTO puzzle_snapshots (
+      daily_puzzle_id, name, state, party, chamber, gender, born_on, photo_url, terms_snapshot
+    )
+    SELECT
+      v_puzzle_id,
+      'Tammy Baldwin',
+      'WI',
+      'Democrat',
+      'senate',
+      'female',
+      '1962-02-11',
+      NULL,
+      '{"congress_number": 120, "chamber": "senate", "state": "WI", "party": "Democrat", "start_date": "2013-01-03"}'::jsonb
+    RETURNING id INTO v_snapshot_id;
 
-  ALTER TABLE daily_puzzles ALTER COLUMN puzzle_snapshot_id DROP NOT NULL;
+    UPDATE daily_puzzles SET puzzle_snapshot_id = v_snapshot_id WHERE id = v_puzzle_id;
 
-  INSERT INTO daily_puzzles (congress_cycle_id, puzzle_date, politician_id, published_at)
-  VALUES (v_cycle_id, v_today, v_baldwin_id, now())
-  RETURNING id INTO v_puzzle_id;
-
-  INSERT INTO puzzle_snapshots (
-    daily_puzzle_id, name, state, party, chamber, gender, born_on, photo_url, terms_snapshot
-  )
-  VALUES (
-    v_puzzle_id,
-    'Tammy Baldwin',
-    'WI',
-    'Democrat',
-    'senate',
-    'female',
-    '1962-02-11',
-    NULL,
-    '{"congress_number": 120, "chamber": "senate", "state": "WI", "party": "Democrat", "start_date": "2013-01-03"}'::jsonb
-  )
-  RETURNING id INTO v_snapshot_id;
-
-  UPDATE daily_puzzles SET puzzle_snapshot_id = v_snapshot_id WHERE id = v_puzzle_id;
-
-  ALTER TABLE daily_puzzles ALTER COLUMN puzzle_snapshot_id SET NOT NULL;
+    ALTER TABLE daily_puzzles ALTER COLUMN puzzle_snapshot_id SET NOT NULL;
+  END IF;
 
   RAISE NOTICE 'Seed complete. Cycle: %, Puzzle: %, Date: %', v_cycle_id, v_puzzle_id, v_today;
 END $$;
 
--- Verify the seed
 SELECT 'congress_cycles' AS table_name, count(*) AS row_count FROM congress_cycles
 UNION ALL SELECT 'politicians', count(*) FROM politicians
 UNION ALL SELECT 'congressional_terms', count(*) FROM congressional_terms
@@ -165,7 +221,6 @@ UNION ALL SELECT 'daily_puzzles', count(*) FROM daily_puzzles
 UNION ALL SELECT 'puzzle_snapshots', count(*) FROM puzzle_snapshots
 ORDER BY table_name;
 
--- Show today's puzzle
 SELECT dp.id, dp.puzzle_date, dp.published_at, p.name AS answer_name, ct.state, p.party, 'senate' AS chamber
 FROM daily_puzzles dp
 JOIN politicians p ON p.id = dp.politician_id

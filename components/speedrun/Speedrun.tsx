@@ -145,8 +145,16 @@ export function Speedrun() {
     return (
       <div className="text-center py-12">
         <p className="text-gray-600 mb-4">No active run.</p>
+        {error && (
+          <div className="mb-4 rounded-md bg-red-50 p-3 text-red-700 text-sm">
+            {error}
+          </div>
+        )}
         <button
-          onClick={() => ensureGuestSession().then(() => startRun())}
+          onClick={() => {
+            setError(null);
+            ensureGuestSession().then(() => startRun());
+          }}
           className="px-6 py-3 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 transition-colors"
         >
           Start Run
