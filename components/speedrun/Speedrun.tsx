@@ -31,8 +31,16 @@ export function Speedrun() {
   const [timer, setTimer] = useState(0);
 
   useEffect(() => {
-    startRun();
+    ensureGuestSession().then(() => startRun());
   }, []);
+
+  async function ensureGuestSession() {
+    try {
+      await fetch("/api/guest/session", { method: "POST" });
+    } catch {
+      // Session may already exist (cookie set) — that's fine.
+    }
+  }
 
   useEffect(() => {
     if (run && !gameOver) {
@@ -134,7 +142,17 @@ export function Speedrun() {
     return <p className="text-center text-gray-500">Starting run...</p>;
   }
   if (!run) {
-    return <p className="text-center text-gray-500">No active run.</p>;
+    return (
+      <div className="text-center py-12">
+        <p className="text-gray-600 mb-4">No active run.</p>
+        <button
+          onClick={() => ensureGuestSession().then(() => startRun())}
+          className="px-6 py-3 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 transition-colors"
+        >
+          Start Run
+        </button>
+      </div>
+    );
   }
 
   const currentSenator = run.current_senator;
@@ -225,12 +243,29 @@ export function Speedrun() {
       )}
 
       {!gameOver && (
-        <button
-          onClick={fetchRunState}
-          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-        >
-          Refresh State
-        </button>
+        <>
+          <button
+            onClick={fetchRunState}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Refresh State
+          </button>
+          <button
+            onClick={() => {
+              setRun(null);
+              setState(null);
+              setGuesses([]);
+              setGameOver(false);
+              setResult(null);
+              setReveal(null);
+              setError(null);
+              startRun();
+            }}
+            className="px-4 py-2 border border-gray-300 text-gray-900 rounded hover:bg-gray-100 transition-colors"
+          >
+            Start New Run
+          </button>
+        </>
       )}
     </div>
   );

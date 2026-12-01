@@ -20,8 +20,17 @@ export function Game() {
   const [photoClueVisible, setPhotoClueVisible] = useState(false);
 
   useEffect(() => {
+    ensureGuestSession();
     loadPuzzle();
   }, []);
+
+  async function ensureGuestSession() {
+    try {
+      await fetch("/api/guest/session", { method: "POST" });
+    } catch {
+      // Session may already exist (cookie set) — that's fine.
+    }
+  }
 
   async function loadPuzzle() {
     try {
@@ -129,11 +138,20 @@ export function Game() {
   if (!puzzle) {
     return <p className="text-center text-gray-500">Loading puzzle...</p>;
   }
+  if (!puzzle.has_puzzle) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-gray-600 mb-4">No daily puzzle published for today.</p>
+        <p className="text-sm text-gray-500">
+          Check back later or try Senate Speedrun.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      {puzzle && puzzle.has_puzzle && (
-        <>
+      <>
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-xl font-semibold mb-4">
               Daily Puzzle — {puzzle.puzzle_date}
@@ -190,7 +208,6 @@ export function Game() {
             </button>
           )}
         </>
-      )}
-    </div>
-  );
+      </div>
+    );
 }
