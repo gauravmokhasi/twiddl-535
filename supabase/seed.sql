@@ -28,6 +28,9 @@ DECLARE
   v_snapshot_id   UUID;
   v_today         DATE := CURRENT_DATE;
 BEGIN
+  -------------------------------------------------------------------------
+  -- 1. Congress cycle — 120th Congress, active (idempotent)
+  -------------------------------------------------------------------------
   SELECT id INTO v_cycle_id
   FROM congress_cycles
   WHERE congress_number = 120
@@ -41,6 +44,9 @@ BEGIN
     UPDATE congress_cycles SET status = 'active' WHERE id = v_cycle_id;
   END IF;
 
+  -------------------------------------------------------------------------
+  -- 2. Roster source (idempotent)
+  -------------------------------------------------------------------------
   SELECT id INTO v_source_id
   FROM roster_sources
   WHERE name = 'Seed launch data'
@@ -52,50 +58,51 @@ BEGIN
     RETURNING id INTO v_source_id;
   END IF;
 
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-BALDWIN',  'Tammy Baldwin',  'female', '1962-02-11')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_baldwin_id;
+  -------------------------------------------------------------------------
+  -- 3. Politicians — 10 U.S. Senators (idempotent via bio_guide_id)
+  -------------------------------------------------------------------------
+  SELECT id INTO v_baldwin_id FROM politicians WHERE bio_guide_id = 'SEED-BALDWIN';
   IF v_baldwin_id IS NULL THEN
-    SELECT id INTO v_baldwin_id FROM politicians WHERE bio_guide_id = 'SEED-BALDWIN';
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-BALDWIN', 'Tammy Baldwin', 'female', '1962-02-11')
+    RETURNING id INTO v_baldwin_id;
   END IF;
 
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-BARRASSO', 'John Barrasso', 'male',   '1952-07-21')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_barrasso_id;
+  SELECT id INTO v_barrasso_id FROM politicians WHERE bio_guide_id = 'SEED-BARRASSO';
   IF v_barrasso_id IS NULL THEN
-    SELECT id INTO v_barrasso_id FROM politicians WHERE bio_guide_id = 'SEED-BARRASSO';
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-BARRASSO', 'John Barrasso', 'male', '1952-07-21')
+    RETURNING id INTO v_barrasso_id;
   END IF;
 
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-BENNET',   'Michael Bennet', 'male',   '1964-11-28')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_bennet_id;
+  SELECT id INTO v_bennet_id FROM politicians WHERE bio_guide_id = 'SEED-BENNET';
   IF v_bennet_id IS NULL THEN
-    SELECT id INTO v_bennet_id FROM politicians WHERE bio_guide_id = 'SEED-BENNET';
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-BENNET', 'Michael Bennet', 'male', '1964-11-28')
+    RETURNING id INTO v_bennet_id;
   END IF;
 
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-BLUMENTHAL', 'Richard Blumenthal', 'male', '1946-02-13')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_blumenthal_id;
+  SELECT id INTO v_blumenthal_id FROM politicians WHERE bio_guide_id = 'SEED-BLUMENTHAL';
   IF v_blumenthal_id IS NULL THEN
-    SELECT id INTO v_blumenthal_id FROM politicians WHERE bio_guide_id = 'SEED-BLUMENTHAL';
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-BLUMENTHAL', 'Richard Blumenthal', 'male', '1946-02-13')
+    RETURNING id INTO v_blumenthal_id;
   END IF;
 
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-BOOKER',   'Cory Booker', 'male', '1969-04-27')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_booker_id;
+  SELECT id INTO v_booker_id FROM politicians WHERE bio_guide_id = 'SEED-BOOKER';
   IF v_booker_id IS NULL THEN
-    SELECT id INTO v_booker_id FROM politicians WHERE bio_guide_id = 'SEED-BOOKER';
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-BOOKER', 'Cory Booker', 'male', '1969-04-27')
+    RETURNING id INTO v_booker_id;
   END IF;
 
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-BOZMAN',   'John Boozman', 'male', '1950-12-10')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_boozman_id;
+  -------------------------------------------------------------------------
+  -- 4. Congressional terms (120th Congress, Senate) — idempotent
+  -------------------------------------------------------------------------
+  DELETE FROM congressional_terms
+  WHERE politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%')
+    AND congress_number = 120;
+
   INSERT INTO congressional_terms (politician_id, chamber, state, party, start_date, end_date, congress_number, source_url)
   VALUES
     (v_baldwin_id,  'senate', 'WI', 'Democrat', '2013-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-baldwin'),
@@ -107,14 +114,26 @@ BEGIN
     (v_braun_id,     'senate', 'IN', 'Republican', '2019-01-03', NULL, 120, 'https://www.congress.gov/senator/mike-braun'),
     (v_duckworth_id, 'senate', 'IL', 'Democrat', '2017-01-03', NULL, 120, 'https://www.congress.gov/senator/tammy-duckworth'),
     (v_durbin_id,    'senate', 'IL', 'Democrat', '1997-01-03', NULL, 120, 'https://www.congress.gov/senator/dick-durbin'),
-    (v_ernst_id,     'senate', 'IA', 'Republican', '2015-01-03', NULL, 120, 'https://www.congress.gov/senator/joni-ernst')
-  ON CONFLICT DO NOTHING;
+    (v_ernst_id,     'senate', 'IA', 'Republican', '2015-01-03', NULL, 120, 'https://www.congress.gov/senator/joni-ernst');
+
+  -------------------------------------------------------------------------
+  -- 5. Politician confirmations (confirmed for 120th cycle) — idempotent
+  -------------------------------------------------------------------------
+  DELETE FROM politician_confirmations
+  WHERE congress_cycle_id = v_cycle_id
+    AND politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%');
 
   INSERT INTO politician_confirmations (politician_id, congress_cycle_id, source_id, confirmation_status, reason)
   SELECT id, v_cycle_id, v_source_id, 'confirmed', 'Seeded for launch'
   FROM politicians
-  WHERE bio_guide_id LIKE 'SEED-%'
-  ON CONFLICT (politician_id, congress_cycle_id) DO UPDATE SET confirmation_status = EXCLUDED.confirmation_status;
+  WHERE bio_guide_id LIKE 'SEED-%';
+
+  -------------------------------------------------------------------------
+  -- 6. Curated facts (for answer reveals) — idempotent
+  -------------------------------------------------------------------------
+  DELETE FROM curated_facts
+  WHERE politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%')
+    AND source_type = 'reference_dataset';
 
   INSERT INTO curated_facts (politician_id, fact_text, source_url, source_type, verification_date, verified_by, is_active)
   SELECT p.id, f.fact_text, 'https://example.com/seed', 'reference_dataset', v_today, 'Seed', true
@@ -130,49 +149,35 @@ BEGIN
     ('SEED-DUCKWORTH','First Thai-American woman elected to Congress.'),
     ('SEED-DURBIN',   'Senate Majority Whip.'),
     ('SEED-ERNST',    'First female combat veteran elected to the U.S. Senate.')
-  ) AS f(bg, fact_text) ON p.bio_guide_id = f.bg
-  ON CONFLICT DO NOTHING;
+  ) AS f(bg, fact_text) ON p.bio_guide_id = f.bg;
+
+  -------------------------------------------------------------------------
+  -- 7. Eligible roster — all 10 senators eligible for 120th cycle (idempotent)
+  -------------------------------------------------------------------------
+  DELETE FROM eligible_roster
+  WHERE cycle_id = v_cycle_id
+    AND politician_id IN (SELECT id FROM politicians WHERE bio_guide_id LIKE 'SEED-%');
 
   INSERT INTO eligible_roster (cycle_id, politician_id, status)
   SELECT v_cycle_id, id, 'eligible'
   FROM politicians
-  WHERE bio_guide_id LIKE 'SEED-%'
-  ON CONFLICT (cycle_id, politician_id) DO UPDATE SET status = EXCLUDED.status;
+  WHERE bio_guide_id LIKE 'SEED-%';
+  SELECT id INTO v_boozman_id FROM politicians WHERE bio_guide_id = 'SEED-BOZMAN';
   IF v_boozman_id IS NULL THEN
-    SELECT id INTO v_boozman_id FROM politicians WHERE bio_guide_id = 'SEED-BOZMAN';
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-BOZMAN', 'John Boozman', 'male', '1950-12-10')
+    RETURNING id INTO v_boozman_id;
   END IF;
 
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-BRAUN',    'Mike Braun', 'male', '1964-04-24')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_braun_id;
+  SELECT id INTO v_braun_id FROM politicians WHERE bio_guide_id = 'SEED-BRAUN';
   IF v_braun_id IS NULL THEN
-    SELECT id INTO v_braun_id FROM politicians WHERE bio_guide_id = 'SEED-BRAUN';
-  END IF;
-
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-DUCKWORTH','Tammy Duckworth','female','1968-03-12')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_duckworth_id;
-  IF v_duckworth_id IS NULL THEN
-    SELECT id INTO v_duckworth_id FROM politicians WHERE bio_guide_id = 'SEED-DUCKWORTH';
-  END IF;
-
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-DURBIN',   'Dick Durbin', 'male', '1944-11-21')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_durbin_id;
-  IF v_durbin_id IS NULL THEN
-    SELECT id INTO v_durbin_id FROM politicians WHERE bio_guide_id = 'SEED-DURBIN';
-  END IF;
-
-  INSERT INTO politicians (id, bio_guide_id, name, gender, born_on)
-  VALUES (gen_random_uuid(), 'SEED-ERNST',    'Joni Ernst', 'female', '1970-07-01')
-  ON CONFLICT (bio_guide_id) DO UPDATE SET name = EXCLUDED.name
-  RETURNING id INTO v_ernst_id;
-  IF v_ernst_id IS NULL THEN
-    SELECT id INTO v_ernst_id FROM politicians WHERE bio_guide_id = 'SEED-ERNST';
-  END IF;
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-BRAUN', 'Mike Braun', 'male', '1964-04-24')
+  -------------------------------------------------------------------------
+  -- 8. Daily puzzle for today (published) — idempotent
+  --    Handles circular FK: daily_puzzles.puzzle_snapshot_id <-> puzzle_snapshots.daily_puzzle_id
+  -------------------------------------------------------------------------
+  -- Check if today's puzzle already exists and is published
   SELECT id INTO v_puzzle_id
   FROM daily_puzzles
   WHERE puzzle_date = v_today
@@ -180,6 +185,7 @@ BEGIN
   LIMIT 1;
 
   IF v_puzzle_id IS NULL THEN
+    -- Temporarily allow NULL to break circular FK
     ALTER TABLE daily_puzzles ALTER COLUMN puzzle_snapshot_id DROP NOT NULL;
 
     INSERT INTO daily_puzzles (congress_cycle_id, puzzle_date, politician_id, published_at)
@@ -205,6 +211,7 @@ BEGIN
 
     UPDATE daily_puzzles SET puzzle_snapshot_id = v_snapshot_id WHERE id = v_puzzle_id;
 
+    -- Restore NOT NULL constraint
     ALTER TABLE daily_puzzles ALTER COLUMN puzzle_snapshot_id SET NOT NULL;
   END IF;
 
@@ -227,3 +234,26 @@ JOIN politicians p ON p.id = dp.politician_id
 JOIN congressional_terms ct ON ct.politician_id = p.id AND ct.congress_number = 120
 WHERE dp.puzzle_date = CURRENT_DATE
   AND dp.published_at IS NOT NULL;
+    RETURNING id INTO v_braun_id;
+  END IF;
+
+  SELECT id INTO v_duckworth_id FROM politicians WHERE bio_guide_id = 'SEED-DUCKWORTH';
+  IF v_duckworth_id IS NULL THEN
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-DUCKWORTH', 'Tammy Duckworth', 'female', '1968-03-12')
+    RETURNING id INTO v_duckworth_id;
+  END IF;
+
+  SELECT id INTO v_durbin_id FROM politicians WHERE bio_guide_id = 'SEED-DURBIN';
+  IF v_durbin_id IS NULL THEN
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-DURBIN', 'Dick Durbin', 'male', '1944-11-21')
+    RETURNING id INTO v_durbin_id;
+  END IF;
+
+  SELECT id INTO v_ernst_id FROM politicians WHERE bio_guide_id = 'SEED-ERNST';
+  IF v_ernst_id IS NULL THEN
+    INSERT INTO politicians (bio_guide_id, name, gender, born_on)
+    VALUES ('SEED-ERNST', 'Joni Ernst', 'female', '1970-07-01')
+    RETURNING id INTO v_ernst_id;
+  END IF;
