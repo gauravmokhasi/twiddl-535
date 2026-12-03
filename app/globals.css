@@ -1,26 +1,136 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ── Twiddl535 design system ── */
+/* Premium editorial puzzle publication visual identity.
+ * Mobile-first. Warm editorial palette. Restrained, intentional.
+ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ── Color tokens ── */
+:root {
+  --background: #faf8f5;
+  --foreground: #1a1816;
+  --surface: #ffffff;
+  --surface-muted: #f2ece3;
+
+  /* Brand ink — deep warm charcoal for typography */
+  --ink: #1a1816;
+  --ink-soft: #3d3935;
+
+  /* Distinctive accent: warm amber-gold (editorial, distinctive) */
+  --accent: #b46a1e;
+  --accent-hover: #9c5a17;
+  --accent-soft: #f3e5d2;
+
+  /* Clue feedback — restrained secondary colors */
+  --correct: #2f6b3a;
+  --correct-soft: #e8f0e9;
+  --close: #b46a1e;
+  --close-soft: #f3e5d2;
+  --incorrect: #8a3a3a;
+  --incorrect-soft: #f4e6e6;
+  --neutral: #6e665e;
+  --neutral-soft: #ebe7e0;
+
+  /* Borders and separators */
+  --border: #d9d2c7;
+  --border-soft: #e9e3d9;
+
+  /* UI surface */
+  --muted: #6e665e;
+  --muted-soft: #d9d2c7;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #141210;
+    --foreground: #f2ece3;
+    --surface: #1c1917;
+    --surface-muted: #25211f;
+    --ink: #f2ece3;
+    --ink-soft: #c9bfb3;
+    --accent: #d98a4b;
+    --accent-hover: #e2a167;
+    --accent-soft: #3a2e1f;
+    --correct: #5ea868;
+    --correct-soft: #233326;
+    --close: #d98a4b;
+    --close-soft: #3a2e1f;
+    --incorrect: #b86e6e;
+    --incorrect-soft: #3a2929;
+    --neutral: #a8a096;
+    --neutral-soft: #2d2923;
+    --border: #3d352d;
+    --border-soft: #2d2923;
+    --muted: #a8a096;
+    --muted-soft: #2d2923;
   }
 }
 
+/* ── Typography tokens ── */
+@theme inline {
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-crimson);
+  --font-mono: var(--font-geist-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-correct: var(--correct);
+  --color-correct-soft: var(--correct-soft);
+  --color-close: var(--close);
+  --color-close-soft: var(--close-soft);
+  --color-incorrect: var(--incorrect);
+  --color-incorrect-soft: var(--incorrect-soft);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
+  --color-muted: var(--muted);
+  --color-muted-soft: var(--muted-soft);
+}
+
+/* ── Base body ── */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv01", "cv02", "cv11";
+}
+
+/* ── Utility: safe area for iPhone ── */
+.safe-area-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+}
+
+.safe-area-top {
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
+}
+
+/* ── Selection ── */
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+/* ── Focus-visible ── */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

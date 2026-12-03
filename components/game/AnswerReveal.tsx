@@ -34,15 +34,24 @@ function ShareButton({ gameUrl }: ShareButtonProps) {
   }
 
   return (
-    <div className="mt-6">
-      <button
-        onClick={handleShare}
-        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        disabled={shared}
-      >
-        {shared ? "Shared!" : "Share Result"}
-      </button>
-    </div>
+    <button
+      onClick={handleShare}
+      disabled={shared}
+      className="flex items-center justify-center gap-2 w-full px-5 py-3 border border-border rounded-none font-serif text-xl font-semibold text-ink bg-surface hover:bg-accent-soft hover:text-accent transition-colors active:scale-95"
+    >
+      {shared ? (
+        <>
+          <span className="text-[10px] font-mono">Copied</span>
+          <span className="text-[10px]">·</span>
+          <span className="text-[10px] font-mono">Share again</span>
+        </>
+      ) : (
+        <>
+          <span className="text-[10px] font-mono">Share result</span>
+          <span className="w-3 h-3 border border-current rounded-full shrink-0"></span>
+        </>
+      )}
+    </button>
   );
 }
 
@@ -59,61 +68,75 @@ export function AnswerReveal({
   guessCount,
   gameUrl,
 }: AnswerRevealProps) {
+  const won = result === "win";
+  const photoUrl = reveal?.reveal_data?.photo_url;
+  const facts = reveal?.reveal_data?.facts ?? [];
+
   return (
-    <div className="mt-8 bg-white rounded-lg shadow p-6 border border-gray-200">
-      <h2 className="text-xl font-semibold mb-4">
-        {result === "win" ? "You Win!" : "Answer Revealed"}
-      </h2>
-
-      <div className="flex items-start gap-6">
-        {reveal.reveal_data.photo_url && (
-          <img
-            src={reveal.reveal_data.photo_url}
-            alt={`${reveal.answer.name} official photo`}
-            className="w-48 h-60 object-cover rounded-lg shadow-md"
-            loading="eager"
-            decoding="async"
-          />
-        )}
-
-        <div className="flex-1">
-          <h3 className="text-2xl font-bold">{reveal.answer.name}</h3>
-          <p className="text-gray-600 mb-4">
-            {reveal.reveal_data.state} ·
-            {reveal.reveal_data.party} ·
-            {reveal.reveal_data.chamber}
-          </p>
-
-          <div className="mb-4">
-            <p className="text-sm font-medium text-gray-500 mb-1">
-              Guesses used: {guessCount} / 6
+    <div className="mt-8 rounded-none border border-border bg-surface overflow-hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-0">
+        <div
+          className="sm:col-span-4 p-6 sm:p-8 flex flex-col justify-between border-r border-border bg-surface-muted"
+        >
+          <div>
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink mb-2 tracking-tight">
+              {won ? "You nailed it." : "The answer was"}
+            </h2>
+            <p className="font-serif text-xl font-semibold text-ink mb-4">
+              {reveal?.answer?.name ?? "Unknown"}
             </p>
-            <p className="text-sm">
-              Photo clue used:{" "}
-              <span
-                className={
-                  reveal.used_photo_clue ? "text-orange-600" : "text-green-600"
-                }
-              >
-                {reveal.used_photo_clue ? "Yes" : "No"}
-              </span>
+            <p className="text-[11px] font-mono text-muted uppercase tracking-wider mb-6">
+              {reveal?.reveal_data?.state} ·
+              {reveal?.reveal_data?.party} ·
+              {reveal?.reveal_data?.chamber}
             </p>
+          </div>
+          {photoUrl ? (
+            <img
+              src={photoUrl}
+              alt={`${reveal?.answer?.name} official photo`}
+              className="w-full h-48 object-cover"
+              loading="eager"
+              decoding="async"
+            />
+          ) : null}
+        </div>
+        <div className="sm:col-span-8 p-6 sm:p-8">
+          <div className="flex items-end justify-between mb-6">
+            <div className="text-right">
+              <p className="text-[11px] font-mono text-muted uppercase tracking-wider mb-1">
+                Guesses used
+              </p>
+              <p className="font-serif text-3xl font-bold text-ink">
+                {guessCount} / 6
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] font-mono text-muted uppercase tracking-wider mb-1">
+                Photo clue
+              </p>
+              <p className={`font-mono text-sm ${
+                reveal?.used_photo_clue ? "text-close" : "text-correct"
+              }`}>
+                {reveal?.used_photo_clue ? "Used" : "Not used"}
+              </p>
+            </div>
           </div>
 
           <div className="mb-6">
-            <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">
-              About {reveal.answer.name}
+            <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted mb-3">
+              About {reveal?.answer?.name}
             </h4>
-            <ul className="space-y-2 text-sm text-gray-700">
-              {reveal.reveal_data.facts.map((f: any, i: number) => (
+            <ul className="space-y-3 text-sm text-ink-soft leading-relaxed">
+              {facts.map((f: any, i: number) => (
                 <li key={i} className="flex gap-2">
-                  <span className="text-blue-600">•</span>
+                  <span className="shrink-0 text-accent font-bold">•</span>
                   <span>{f.fact_text}</span>{" "}
                   <a
                     href={f.source_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-blue-600 hover:underline"
+                    className="text-[10px] font-mono text-accent hover:text-accent-hover underline underline-offset-4"
                   >
                     [source]
                   </a>

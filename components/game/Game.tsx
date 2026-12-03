@@ -17,7 +17,6 @@ export function Game() {
   const [reveal, setReveal] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [photoClueVisible, setPhotoClueVisible] = useState(false);
 
   useEffect(() => {
     ensureGuestSession();
@@ -28,7 +27,7 @@ export function Game() {
     try {
       await fetch("/api/guest/session", { method: "POST" });
     } catch {
-      // Session may already exist (cookie set) — that's fine.
+      // Session may already exist (cookie set) ... that's fine.
     }
   }
 
@@ -107,7 +106,7 @@ export function Game() {
       }));
 
       if (data.photo_clue_revealed) {
-        setPhotoClueVisible(true);
+        // photo clue revealed
       }
 
       if (data.game_over) {
@@ -133,81 +132,107 @@ export function Game() {
   }
 
   if (loading) {
-    return <p className="text-center text-gray-500">Loading...</p>;
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <p className="text-muted font-mono text-sm tracking-widest uppercase">
+          Loading puzzle...
+        </p>
+      </div>
+    );
   }
   if (!puzzle) {
-    return <p className="text-center text-gray-500">Loading puzzle...</p>;
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <p className="text-muted font-mono text-sm tracking-widest uppercase">
+          Loading puzzle...
+        </p>
+      </div>
+    );
   }
   if (!puzzle.has_puzzle) {
     return (
-      <div className="text-center py-12">
-        <p className="text-gray-600 mb-4">No daily puzzle published for today.</p>
-        <p className="text-sm text-gray-500">
-          Check back later or try Senate Speedrun.
+      <div className="min-h-[60vh] flex flex-col items-center justify-center py-20 text-center px-6">
+        <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink mb-3">
+          No puzzle today
+        </h2>
+        <p className="text-muted-soft text-sm max-w-xs mx-auto">
+          No daily puzzle has been published for today. Check back tomorrow
+          or try Senate Speedrun.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <>
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">
-              Daily Puzzle — {puzzle.puzzle_date}
-            </h2>
+    <div className="space-y-8 px-6 sm:px-12 safe-area-bottom">
+      <header className="mb-2">
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted">
+            Daily Puzzle
+          </span>
+          <span className="text-[10px] font-mono text-muted-soft">
+            {puzzle.puzzle_date}
+          </span>
+        </div>
+        <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink tracking-tight">
+          Today's mystery member of Congress
+        </h2>
+      </header>
 
-            {!gameOver && (
-              <GuessInput
-                value={guessInput}
-                onChange={(e) => setGuessInput(e.target.value)}
-                results={autocompleteResults}
-                open={autocompleteOpen}
-                onResultSelect={handleSelectPolitician}
-                disabled={guesses.length >= 6}
-                placeholder="Search for a member of Congress..."
-              />
-            )}
+      <article className="rounded-none border border-border bg-surface overflow-hidden">
+        {!gameOver && (
+          <GuessInput
+            value={guessInput}
+            onChange={(e) => setGuessInput(e.target.value)}
+            results={autocompleteResults}
+            open={autocompleteOpen}
+            onResultSelect={handleSelectPolitician}
+            disabled={guesses.length >= 6}
+            placeholder="Search for a member of Congress..."
+          />
+        )}
 
-            {guesses.length > 0 && (
-              <GuessHistory guesses={guesses} />
-            )}
+        {guesses.length > 0 && (
+          <GuessHistory guesses={guesses} />
+        )}
 
-            {error && (
-              <div className="rounded-md bg-red-50 p-3 text-red-700 text-sm">
-                {error}
-              </div>
-            )}
-
-            {gameOver && result && (
-              <div className="rounded-md bg-green-50 p-4 text-green-800 text-sm font-medium">
-                {result === "win"
-                  ? `Congratulations! You won in ${guesses.length} guess${
-                      guesses.length === 1 ? "" : "es"
-                    }.`
-                  : "Game over. The answer will be revealed below."}
-              </div>
-            )}
+        {error && (
+          <div className="p-4 rounded-none border border-incorrect bg-incorrect-soft text-incorrect text-sm">
+            {error}
           </div>
+        )}
 
-          {gameOver && reveal && result && (
-            <AnswerReveal
-              reveal={reveal}
-              result={result}
-              guessCount={guesses.length}
-              gameUrl={typeof window !== "undefined" ? window.location.href : ""}
-            />
-          )}
+        {gameOver && result && (
+          <div className="p-5 border-t border-border bg-surface-muted">
+            <p className="font-serif text-lg font-semibold text-ink">
+              {result === "win"
+                ? "You nailed it in " + guesses.length + " guess" + (guesses.length === 1 ? "" : "es") + "."
+                : "Game over ... the answer is revealed below."}
+            </p>
+          </div>
+        )}
 
-          {gameOver && !reveal && (
-            <button
-              onClick={loadReveal}
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-            >
-              Reveal Answer
-            </button>
-          )}
-        </>
-      </div>
-    );
+        {gameOver && reveal && result && (
+          <AnswerReveal
+            reveal={reveal}
+            result={result}
+            guessCount={guesses.length}
+            gameUrl={typeof window !== "undefined" ? window.location.href : ""}
+          />
+        )}
+
+        {gameOver && !reveal && (
+          <button
+            onClick={loadReveal}
+            className="w-full px-5 py-3 border border-border rounded-none font-serif text-xl font-semibold text-ink bg-surface hover:bg-accent-soft hover:text-accent transition-colors active:scale-95"
+          >
+            Reveal answer
+          </button>
+        )}
+      </article>
+    </div>
+  );
 }
+
+
+
