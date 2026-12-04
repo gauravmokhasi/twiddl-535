@@ -46,6 +46,17 @@ export default function SpeedrunLeaderboardsPage() {
     return m + ":" + sec.toString().padStart(2, "0");
   };
 
+  const tableRows = leaderboard.length === 0
+    ? [<tr key="empty"><td colSpan={4} className="px-5 py-12 text-center text-muted">No results yet.</td></tr>]
+    : leaderboard.map((row) => (
+      <tr key={row.achieved_at + row.display_name}>
+        <td className="px-5 py-4 text-sm font-mono text-muted-soft">#{row.rank}</td>
+        <td className="px-5 py-4 text-sm font-medium text-ink">{row.display_name}</td>
+        <td className="px-5 py-4 text-sm font-mono text-ink text-right">{formatTime(row.elapsed_seconds)}</td>
+        <td className="px-5 py-4 text-sm font-mono text-muted-soft text-right">{new Date(row.achieved_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</td>
+      </tr>
+    ));
+
   if (loading && leaderboard.length === 0) {
     return (
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center py-12 px-6 safe-area-bottom">
@@ -118,22 +129,7 @@ export default function SpeedrunLeaderboardsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {leaderboard.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-5 py-12 text-center text-muted">
-                      No results yet.
-                    </td>
-                  </tr>
-                ) : (
-                  leaderboard.map((row) => (
-                    <tr key={row.achieved_at + row.display_name}>
-                      <td className="px-5 py-4 text-sm font-mono text-muted-soft">#{row.rank}</td>
-                      <td className="px-5 py-4 text-sm font-medium text-ink">{row.display_name}</td>
-                      <td className="px-5 py-4 text-sm font-mono text-ink text-right">{formatTime(row.elapsed_seconds)}</td>
-                      <td className="px-5 py-4 text-sm font-mono text-muted-soft text-right">{new Date(row.achieved_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</td>
-                    </tr>
-                  ))}
-                )}
+                {tableRows}
               </tbody>
             </table>
           </div>
