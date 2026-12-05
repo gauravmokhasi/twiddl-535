@@ -106,16 +106,46 @@ export async function startSpeedrunRun({
   }
 
   // Get eligible senators (chamber = senate, status = eligible)
-  const { data: senators } = await supabase
+  // state/party/chamber live on congressional_terms, not politicians
+  const { data: rosterRows, error: rosterError } = await supabase
     .from("eligible_roster")
     .select(
-      `politician_id, politicians(id, name, state, party, chamber, gender, born_on, congressional_terms(*), photo_url)`
+      `politician_id, politicians(id, name, gender, born_on, congressional_terms(state, party, chamber, congress_number))`
     )
     .eq("cycle_id", cycle.id)
-    .eq("status", "eligible")
-    .eq("politicians.chamber", "senate");
+    .eq("status", "eligible");
 
-  const senatorList = (senators ?? []).map((row: any) => row.politicians[0]);
+  if (rosterError) {
+    logger({
+      level: "error",
+      message: "[speedrun] failed to load eligible roster",
+      service: "twiddl535",
+      error: rosterError.message,
+    });
+    throw new AppError("Failed to load eligible senators.", 500, true);
+  }
+
+  const senatorList = rosterRows
+    .map((row: any) => {
+      const pol = row.politicians;
+      if (!pol) return null;
+      const terms = Array.isArray(pol.congressional_terms) ? pol.congressional_terms : [];
+      const term = terms.find((t: any) => t.congress_number === 120 && t.chamber === "senate");
+      if (!term) return null;
+      return {
+        id: pol.id,
+        name: pol.name,
+        state: term.state,
+        party: term.party,
+        chamber: term.chamber,
+        gender: pol.gender,
+        born_on: pol.born_on,
+        photo_url: null,
+        terms: [term],
+      };
+    })
+    .filter((s: any): s is any => s !== null);
+
   if (senatorList.length === 0) {
     throw new AppError("No eligible senators found.", 404, true);
   }
@@ -250,7 +280,7 @@ export async function submitSpeedrunGuess({
   const { data: answerPol } = await supabase
     .from("politicians")
     .select(
-      `id, name, state, party, chamber, gender, born_on, congressional_terms(*)`
+      `id, name, gender, born_on, congressional_terms(state, party, chamber, congress_number)`
     )
     .eq("id", currentSenatorRow.politician_id)
     .single();
@@ -259,21 +289,24 @@ export async function submitSpeedrunGuess({
     throw new AppError("Politician not found.", 404, true);
   }
 
+  const answerTerms = Array.isArray(answerPol.congressional_terms) ? answerPol.congressional_terms : [];
+  const answerTerm = answerTerms.find((t: any) => t.congress_number === 120 && t.chamber === "senate") ?? answerTerms[0];
+
   const answerAttributes: PoliticianAttributes = {
     id: answerPol.id,
     name: answerPol.name,
-    state: answerPol.state,
-    party: answerPol.party,
-    chamber: answerPol.chamber,
+    state: answerTerm.state,
+    party: answerTerm.party,
+    chamber: answerTerm.chamber,
     gender: answerPol.gender,
     born_on: answerPol.born_on ?? null,
-    terms: (answerPol.congressional_terms ?? []) as any[],
+    terms: [answerTerm] as any[],
   };
 
   const { data: guessPol } = await supabase
     .from("politicians")
     .select(
-      `id, name, state, party, chamber, gender, born_on, congressional_terms(*)`
+      `id, name, gender, born_on, congressional_terms(state, party, chamber, congress_number)`
     )
     .eq("id", politicianId)
     .single();
@@ -282,15 +315,18 @@ export async function submitSpeedrunGuess({
     throw new AppError("Invalid politician selection.", 400, true);
   }
 
+  const guessTerms = Array.isArray(guessPol.congressional_terms) ? guessPol.congressional_terms : [];
+  const guessTerm = guessTerms.find((t: any) => t.congress_number === 120 && t.chamber === "senate") ?? guessTerms[0];
+
   const guessAttributes: PoliticianAttributes = {
     id: guessPol.id,
     name: guessPol.name,
-    state: guessPol.state,
-    party: guessPol.party,
-    chamber: guessPol.chamber,
+    state: guessTerm.state,
+    party: guessTerm.party,
+    chamber: guessTerm.chamber,
     gender: guessPol.gender,
     born_on: guessPol.born_on ?? null,
-    terms: (guessPol.congressional_terms ?? []) as any[],
+    terms: [guessTerm] as any[],
   };
 
   const feedback = calculateFeedback(
@@ -393,20 +429,22 @@ export async function submitSpeedrunGuess({
       const { data: nextPol } = await supabase
         .from("politicians")
         .select(
-          `id, name, state, party, chamber, gender, born_on, congressional_terms(*)`
+          `id, name, gender, born_on, congressional_terms(state, party, chamber, congress_number)`
         )
         .eq("id", nextRow.politician_id)
         .single();
       if (nextPol) {
+        const nextTerms = Array.isArray(nextPol.congressional_terms) ? nextPol.congressional_terms : [];
+        const nextTerm = nextTerms.find((t: any) => t.congress_number === 120 && t.chamber === "senate") ?? nextTerms[0];
         nextSenator = {
           id: nextPol.id,
           name: nextPol.name,
-          state: nextPol.state,
-          party: nextPol.party,
-          chamber: nextPol.chamber,
+          state: nextTerm.state,
+          party: nextTerm.party,
+          chamber: nextTerm.chamber,
           gender: nextPol.gender,
           born_on: nextPol.born_on ?? null,
-          terms: (nextPol.congressional_terms ?? []) as any[],
+          terms: [nextTerm] as any[],
         };
       }
     }
@@ -523,19 +561,21 @@ export async function getSpeedrunState({
   if (currentPending?.politician_id) {
     const { data: cp } = await supabase
       .from("politicians")
-      .select("id, name, state, party, chamber, gender, born_on, congressional_terms(*)")
+      .select("id, name, gender, born_on, congressional_terms(state, party, chamber, congress_number)")
       .eq("id", currentPending.politician_id)
       .single();
     if (cp) {
+      const cpTerms = Array.isArray(cp.congressional_terms) ? cp.congressional_terms : [];
+      const cpTerm = cpTerms.find((t: any) => t.congress_number === 120 && t.chamber === "senate") ?? cpTerms[0];
       current_senator = {
         id: cp.id,
         name: cp.name,
-        state: cp.state,
-        party: cp.party,
-        chamber: cp.chamber,
+        state: cpTerm.state,
+        party: cpTerm.party,
+        chamber: cpTerm.chamber,
         gender: cp.gender,
         born_on: cp.born_on ?? null,
-        terms: (cp.congressional_terms ?? []) as any[],
+        terms: [cpTerm] as any[],
       };
     }
   }
