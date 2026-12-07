@@ -178,6 +178,15 @@ export async function startSpeedrunRun({
     .single();
 
   if (runError || !run) {
+    logger({
+      level: "error",
+      message: "[speedrun] failed to create run",
+      service: "twiddl535",
+      code: runError?.code,
+      errorMessage: runError?.message,
+      details: runError?.details,
+      hint: runError?.hint,
+    });
     throw new AppError("Failed to create speedrun run.", 500, true);
   }
 
