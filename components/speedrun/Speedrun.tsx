@@ -36,6 +36,42 @@ export function Speedrun() {
     return `${m}:${s.toString().padStart(2, "0")}`;
   }, []);
 
+  useEffect(() => {
+    if (phase === "active" && run && !gameOver) {
+      const id = setInterval(() => {
+        const now = Date.now();
+        const start = new Date(run.start_time).getTime();
+        setTimer(Math.floor((now - start) / 1000));
+      }, 1000);
+      return () => clearInterval(id);
+    }
+  }, [phase, run, gameOver]);
+
+  useEffect(() => {
+    if (guessInput.length >= 1) {
+      const id = setTimeout(async () => {
+        try {
+          const res = await fetch(`/api/game/autocomplete?q=${encodeURIComponent(guessInput)}`);
+          const data = await res.json();
+          setAutocompleteResults(data.results || []);
+          setAutocompleteOpen(true);
+        } catch {
+          setAutocompleteResults([]);
+        }
+      }, 250);
+      return () => clearTimeout(id);
+    } else {
+      setAutocompleteResults([]);
+      setAutocompleteOpen(false);
+    }
+  }, [guessInput]);
+
+  useEffect(() => {
+    if (phase === "landing") {
+      fetchRunState();
+    }
+  }, [phase]);
+
   // -- Landing phase --
   if (phase === "landing") {
     return (
@@ -93,7 +129,7 @@ export function Speedrun() {
             <div className="space-y-4 text-sm text-ink-soft leading-relaxed">
               <div className="flex gap-3 items-start">
                 <span className="w-5 h-5 rounded border border-border flex items-center justify-center text-[11px] font-bold text-ink font-mono shrink-0">1</span>
-                <div>A Senator's official photograph appears.</div>
+                <div>A Senator&apos;s official photograph appears.</div>
               </div>
               <div className="flex gap-3 items-start">
                 <span className="w-5 h-5 rounded border border-border flex items-center justify-center text-[11px] font-bold text-ink font-mono shrink-0">2</span>
@@ -402,40 +438,4 @@ export function Speedrun() {
       setError("Guess failed. Please try again.");
     }
   }
-
-  useEffect(() => {
-    if (phase === "active" && run && !gameOver) {
-      const id = setInterval(() => {
-        const now = Date.now();
-        const start = new Date(run.start_time).getTime();
-        setTimer(Math.floor((now - start) / 1000));
-      }, 1000);
-      return () => clearInterval(id);
-    }
-  }, [phase, run, gameOver]);
-
-  useEffect(() => {
-    if (guessInput.length >= 1) {
-      const id = setTimeout(async () => {
-        try {
-          const res = await fetch(`/api/game/autocomplete?q=${encodeURIComponent(guessInput)}`);
-          const data = await res.json();
-          setAutocompleteResults(data.results || []);
-          setAutocompleteOpen(true);
-        } catch {
-          setAutocompleteResults([]);
-        }
-      }, 250);
-      return () => clearTimeout(id);
-    } else {
-      setAutocompleteResults([]);
-      setAutocompleteOpen(false);
-    }
-  }, [guessInput]);
-
-  useEffect(() => {
-    if (phase === "landing") {
-      fetchRunState();
-    }
-  }, [phase]);
 }

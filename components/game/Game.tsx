@@ -175,7 +175,7 @@ export function Game() {
           </span>
         </div>
         <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink tracking-tight">
-          Today's mystery member of Congress
+          Today&apos;s mystery member of Congress
         </h2>
       </header>
 
