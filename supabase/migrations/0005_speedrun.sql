@@ -52,9 +52,9 @@ CREATE POLICY speedrun_runs_update_owner ON speedrun_runs FOR UPDATE TO authenti
 
 -- speedrun_run_senators: owner only
 DROP POLICY IF EXISTS speedrun_run_senators_select_owner ON speedrun_run_senators;
-  USING (EXISTS (SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()));
+CREATE POLICY speedrun_run_senators_select_owner ON speedrun_run_senators FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()));
 DROP POLICY IF EXISTS speedrun_run_senators_insert_owner ON speedrun_run_senators;
-  WITH CHECK (EXISTS (SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()));
+CREATE POLICY speedrun_run_senators_insert_owner ON speedrun_run_senators FOR INSERT TO authenticated WITH CHECK (EXISTS (SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()));
 DROP POLICY IF EXISTS speedrun_run_senators_update_owner ON speedrun_run_senators;
 CREATE POLICY speedrun_run_senators_update_owner ON speedrun_run_senators FOR UPDATE TO authenticated USING (EXISTS (
     SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()
