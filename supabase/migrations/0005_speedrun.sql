@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS speedrun_run_senators (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','identified','failed')),
   identified_at TIMESTAMPTZ,
   guesses_made INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (run_id, politician_id),
+  UNIQUE (run_id, politician_id),
   UNIQUE (run_id, assigned_order)
 );
 
