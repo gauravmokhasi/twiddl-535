@@ -1,7 +1,7 @@
 -- Twiddl535 — Senate Speedrun tables
 -- Migration: 0005_speedrun.sql
 
-CREATE TABLE speedrun_runs (
+CREATE TABLE IF NOT EXISTS speedrun_runs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   guest_session_id UUID REFERENCES guest_sessions(id) ON DELETE CASCADE,
@@ -16,7 +16,7 @@ CREATE TABLE speedrun_runs (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE speedrun_run_senators (
+CREATE TABLE IF NOT EXISTS speedrun_run_senators (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   run_id UUID NOT NULL REFERENCES speedrun_runs(id) ON DELETE CASCADE,
   politician_id UUID NOT NULL REFERENCES politicians(id) ON DELETE CASCADE,
@@ -28,7 +28,7 @@ CREATE TABLE speedrun_run_senators (
   UNIQUE (run_id, assigned_order)
 );
 
-CREATE TABLE speedrun_personal_bests (
+CREATE TABLE IF NOT EXISTS speedrun_personal_bests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   guest_session_id UUID REFERENCES guest_sessions(id) ON DELETE CASCADE,
@@ -44,22 +44,33 @@ ALTER TABLE speedrun_run_senators ENABLE ROW LEVEL SECURITY;
 ALTER TABLE speedrun_personal_bests ENABLE ROW LEVEL SECURITY;
 
 -- speedrun_runs: owner only
-CREATE POLICY speedrun_runs_select_owner ON speedrun_runs FOR SELECT TO authenticated USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS speedrun_runs_select_owner ON speedrun_runs;
+DROP POLICY IF EXISTS speedrun_runs_insert_owner ON speedrun_runs;
 CREATE POLICY speedrun_runs_insert_owner ON speedrun_runs FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS speedrun_runs_update_owner ON speedrun_runs;
 CREATE POLICY speedrun_runs_update_owner ON speedrun_runs FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- speedrun_run_senators: owner only
-CREATE POLICY speedrun_run_senators_select_owner ON speedrun_run_senators FOR SELECT TO authenticated
+DROP POLICY IF EXISTS speedrun_run_senators_select_owner ON speedrun_run_senators;
   USING (EXISTS (SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()));
-CREATE POLICY speedrun_run_senators_insert_owner ON speedrun_run_senators FOR INSERT TO authenticated
+DROP POLICY IF EXISTS speedrun_run_senators_insert_owner ON speedrun_run_senators;
   WITH CHECK (EXISTS (SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()));
-CREATE POLICY speedrun_run_senators_update_owner ON speedrun_run_senators FOR UPDATE TO authenticated
-  USING (EXISTS (SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()))
-  WITH CHECK (EXISTS (SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()));
+DROP POLICY IF EXISTS speedrun_run_senators_update_owner ON speedrun_run_senators;
+CREATE POLICY speedrun_run_senators_update_owner ON speedrun_run_senators FOR UPDATE TO authenticated USING (EXISTS (
+    SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM speedrun_runs WHERE id = speedrun_run_senators.run_id AND user_id = auth.uid()
+  ));
 
 -- speedrun_personal_bests: owner only
+DROP POLICY IF EXISTS speedrun_personal_bests_select_owner ON speedrun_personal_bests;
 CREATE POLICY speedrun_personal_bests_select_owner ON speedrun_personal_bests FOR SELECT TO authenticated USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS speedrun_personal_bests_insert_owner ON speedrun_personal_bests;
 CREATE POLICY speedrun_personal_bests_insert_owner ON speedrun_personal_bests FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS speedrun_personal_bests_update_owner ON speedrun_personal_bests;
 CREATE POLICY speedrun_personal_bests_update_owner ON speedrun_personal_bests FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- DOWN migration
