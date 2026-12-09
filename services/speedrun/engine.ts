@@ -204,6 +204,15 @@ export async function startSpeedrunRun({
     .insert(queueRows);
 
   if (queueError) {
+    logger({
+      level: "error",
+      message: "[speedrun] failed to initialize run senators",
+      service: "twiddl535",
+      code: queueError?.code,
+      errorMessage: queueError?.message,
+      details: queueError?.details,
+      hint: queueError?.hint,
+    });
     throw new AppError("Failed to initialize run senators.", 500, true);
   }
 
