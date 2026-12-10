@@ -216,8 +216,6 @@ export async function startSpeedrunRun({
     throw new AppError("Failed to initialize run senators.", 500, true);
   }
 
-  const firstSenator = shuffled[0];
-
   logger({
     level: "info",
     message: "[speedrun] run started",
@@ -231,7 +229,7 @@ export async function startSpeedrunRun({
     run_id: run.id,
     senator_count: shuffled.length,
     start_time: startTime,
-    current_senator: firstSenator,
+    current_senator: null,
   };
 }
 
@@ -506,7 +504,6 @@ export async function submitSpeedrunGuess({
               : 0,
           failed_senator: result === "loss"
             ? {
-                id: currentSenatorRow.politician_id,
                 name: answerAttributes.name,
                 state: answerAttributes.state,
                 party: answerAttributes.party,
@@ -575,28 +572,7 @@ export async function getSpeedrunState({
   const currentPending = (senators ?? []).find(
     (s: any) => s.status === "pending"
   );
-  let current_senator: PoliticianAttributes | null = null;
-  if (currentPending?.politician_id) {
-    const { data: cp } = await supabase
-      .from("politicians")
-      .select("id, name, gender, born_on, congressional_terms(state, party, chamber, congress_number)")
-      .eq("id", currentPending.politician_id)
-      .single();
-    if (cp) {
-      const cpTerms = Array.isArray(cp.congressional_terms) ? cp.congressional_terms : [];
-      const cpTerm = cpTerms.find((t: any) => t.congress_number === 120 && t.chamber === "senate") ?? cpTerms[0];
-      current_senator = {
-        id: cp.id,
-        name: cp.name,
-        state: cpTerm.state,
-        party: cpTerm.party,
-        chamber: cpTerm.chamber,
-        gender: cp.gender,
-        born_on: cp.born_on ?? null,
-        terms: [cpTerm] as any[],
-      };
-    }
-  }
+  const current_senator: PoliticianAttributes | null = null;
 
   return {
     has_session: true,

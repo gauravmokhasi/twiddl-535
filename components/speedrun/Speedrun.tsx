@@ -53,9 +53,13 @@ export function Speedrun() {
         try {
           const res = await fetch(`/api/game/autocomplete?q=${encodeURIComponent(guessInput)}`);
           const data = await res.json();
+          if (!res.ok) {
+            console.error("[speedrun] autocomplete request failed", { status: res.status });
+          }
           setAutocompleteResults(data.results || []);
           setAutocompleteOpen(true);
-        } catch {
+        } catch (err) {
+          console.error("[speedrun] autocomplete request error", err instanceof Error ? err.message : String(err));
           setAutocompleteResults([]);
         }
       }, 250);
@@ -212,7 +216,7 @@ export function Speedrun() {
               )}
               <div className="absolute -bottom-3 left-1/2 -translate-x-1/2">
                 <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ink px-3 py-1 bg-surface border border-border rounded-none">
-                  {currentSenator?.name ?? "Loading Senator..."}
+                  {currentSenator?.name ?? "Senator"}
                 </h3>
               </div>
             </div>
